@@ -159,6 +159,32 @@ final class Datos {
 
     static TreeSet<Integer> pendientes(Context c, String id) { return conjunto(c, "pend:" + id); }
     static void pendientes(Context c, String id, java.util.Collection<Integer> v) { conjunto(c, "pend:" + id, v); }
+    /** Párrafos, páginas y tiempos de un capítulo (para leer mientras suena). Privado de la app. */
+    static File sincro(Context c, String id, int n) {
+        File d = new File(c.getFilesDir(), "lector/" + id);
+        d.mkdirs();
+        return new File(d, String.format(Locale.US, "%03d.json", n));
+    }
+
+    // --- por dónde vas escuchando ---
+    static int[] posicion(Context c, String id) {
+        String s = p(c).getString("pos:" + id, null);
+        if (s == null) return null;
+        try {
+            String[] x = s.split(",");
+            return new int[]{Integer.parseInt(x[0]), Integer.parseInt(x[1])};
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    static void posicion(Context c, String id, int n, int ms) {
+        p(c).edit().putString("pos:" + id, n + "," + ms).apply();
+    }
+
+    static float velocidad(Context c) { return p(c).getFloat("velocidad", 1f); }
+    static void velocidad(Context c, float v) { p(c).edit().putFloat("velocidad", v).apply(); }
+
     static List<String> librosConPendientes(Context c) {
         List<String> ids = new ArrayList<>();
         for (String k : p(c).getAll().keySet()) if (k.startsWith("pend:")) ids.add(k.substring(5));

@@ -134,6 +134,18 @@ def _texto_pdf(pagina) -> str:
     return "".join(partes)
 
 
+def _juntar_paginas(paginas: list[str], desde: int, hasta: int) -> tuple[str, list[int]]:
+    """Texto de un rango de páginas y, para cada párrafo, en qué página está (1 = primera)."""
+    parrafos, en_pagina = [], []
+    for numero in range(desde, hasta):
+        limpio = limpiar(paginas[numero])
+        for parrafo in limpio.split("\n\n"):
+            if parrafo:
+                parrafos.append(parrafo)
+                en_pagina.append(numero + 1)
+    return "\n\n".join(parrafos), en_pagina
+
+
 def leer_pdf(ruta: Path, paginas_por_parte: int = 15) -> dict:
     import pymupdf
 
@@ -166,15 +178,15 @@ def leer_pdf(ruta: Path, paginas_por_parte: int = 15) -> dict:
             inicios.insert(0, (0, "Inicio"))
         for i, (desde, titulo) in enumerate(inicios):
             hasta = inicios[i + 1][0] if i + 1 < len(inicios) else len(paginas)
-            texto = limpiar("\n\n".join(paginas[desde:hasta]))
+            texto, en_pagina = _juntar_paginas(paginas, desde, hasta)
             if len(texto) >= MINIMO_CARACTERES:
-                capitulos.append({"titulo": titulo or f"Parte {i + 1}", "texto": texto})
+                capitulos.append({"titulo": titulo or f"Parte {i + 1}", "texto": texto, "paginas": en_pagina})
     else:
         for desde in range(0, len(paginas), paginas_por_parte):
             hasta = min(desde + paginas_por_parte, len(paginas))
-            texto = limpiar("\n\n".join(paginas[desde:hasta]))
+            texto, en_pagina = _juntar_paginas(paginas, desde, hasta)
             if len(texto) >= MINIMO_CARACTERES:
-                capitulos.append({"titulo": f"Páginas {desde + 1}–{hasta}", "texto": texto})
+                capitulos.append({"titulo": f"Páginas {desde + 1}–{hasta}", "texto": texto, "paginas": en_pagina})
 
     todo = "\n".join(c["texto"] for c in capitulos[:5])
     return {

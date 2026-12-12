@@ -137,11 +137,20 @@ final class Bajador {
                 if (p != porcentaje) { porcentaje = p; avisar(); }
             });
             MediaScannerConnection.scanFile(c, new String[]{destino.getAbsolutePath()}, new String[]{"audio/mpeg"}, null);
+            bajarSincro(c, compu, id, n);
             bajando = null;
             TreeSet<Integer> ahora = Datos.pendientes(c, id);
             ahora.remove(n);
             Datos.pendientes(c, id, ahora);
             avisar();
+        }
+    }
+
+    /** Lo que necesita el lector para mostrar la página que suena. Si falla, el audio igual sirve. */
+    static void bajarSincro(Context c, String compu, String id, int n) {
+        try {
+            Red.bajar(compu + "/api/libros/" + id + "/capitulo/" + n, Datos.sincro(c, id, n), null);
+        } catch (Exception ignored) {
         }
     }
 

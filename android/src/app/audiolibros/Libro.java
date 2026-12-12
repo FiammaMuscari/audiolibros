@@ -208,8 +208,17 @@ public class Libro extends Activity implements Bajador.Oyente {
         caja.addView(detener, Ui.ancho(this, 8));
         contenido.addView(caja, Ui.ancho(this, 10));
 
+        // --- leer y escuchar ---
+        if (!Datos.locales(this, id).isEmpty()) {
+            int[] pos = Datos.posicion(this, id);
+            int desde = pos != null && Datos.audioExistente(this, id, pos[0]) != null ? pos[0] : Datos.locales(this, id).first();
+            contenido.addView(Ui.principal(this, (pos != null ? "Seguir leyendo y escuchando" : "Leer y escuchar") + " (capítulo " + desde + ")",
+                    v -> abrirLector(desde, true)), Ui.ancho(this, 12));
+        }
+
         // --- capítulos ---
         contenido.addView(Ui.texto(this, "Capítulos", 19, true), Ui.ancho(this, 16));
+        contenido.addView(Ui.gris(this, "Toca un capítulo que ya está en el Aura para leerlo mientras lo escuchas."));
         for (int i = 0; i < total; i++) {
             JSONObject c = caps().optJSONObject(i);
             final int n = c.optInt("n");
@@ -226,7 +235,10 @@ public class Libro extends Activity implements Bajador.Oyente {
             textos.addView(d);
             fila.addView(textos, Ui.peso(this, 1, 0));
             fila.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 8));
-            fila.setOnClickListener(v -> { if (modos.getCheckedRadioButtonId() == ELEGIR) casilla.toggle(); });
+            fila.setOnClickListener(v -> {
+                if (modos.getCheckedRadioButtonId() == ELEGIR) casilla.toggle();
+                else if (Datos.audioExistente(this, id, n) != null) abrirLector(n, true);
+            });
             contenido.addView(Ui.linea(this));
             contenido.addView(fila);
         }
@@ -378,6 +390,20 @@ public class Libro extends Activity implements Bajador.Oyente {
     }
 
     // ---------- acciones ----------
+    private void abrirLector(int numero, boolean reproducir) {
+        android.content.Intent i = new android.content.Intent(this, Lector.class);
+        i.putExtra("id", id);
+        i.putExtra("n", numero);
+        i.putExtra("reproducir", reproducir);
+        // Si falta el archivo de páginas (por ejemplo, audios de antes), se pide a la compu.
+        if (!Datos.sincro(this, id, numero).exists() && Datos.servidor(this) != null) {
+            String compu = Datos.servidor(this);
+            new Thread(() -> { Bajador.bajarSincro(this, compu, id, numero); runOnUiThread(() -> startActivity(i)); }).start();
+        } else {
+            startActivity(i);
+        }
+    }
+
     private void generar(List<JSONObject> sel) {
         if (sel == null) sel = seleccion();
         if (sel.isEmpty()) return;

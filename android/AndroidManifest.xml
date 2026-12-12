@@ -30,6 +30,9 @@
             </intent-filter>
         </activity>
 
+        <activity android:name=".Lector"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
+
         <activity android:name=".Libro"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:windowSoftInputMode="adjustResize" />

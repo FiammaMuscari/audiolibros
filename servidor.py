@@ -4,10 +4,11 @@ import hashlib
 import json
 import shutil
 import tempfile
+import time
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -150,6 +151,8 @@ async def subir(archivo: UploadFile):
     capitulos = []
     for n, c in enumerate(datos["capitulos"], start=1):
         (carpeta / "texto" / f"{n:03d}.txt").write_text(c["texto"], "utf-8")
+        if c.get("paginas"):
+            (carpeta / "texto" / f"{n:03d}.paginas.json").write_text(json.dumps(c["paginas"]), "utf-8")
         capitulos.append({"n": n, "titulo": c["titulo"][:120], "caracteres": len(c["texto"])})
     libro = {
         "id": libro_id,
@@ -235,6 +238,28 @@ def borrar(libro_id: str):
     return {"ok": True}
 
 
+@app.get("/api/libros/{libro_id}/capitulo/{n}")
+def lector(libro_id: str, n: int):
+    """Para leer mientras se escucha: párrafos, en qué página está cada uno y en qué segundo empieza."""
+    cargar(libro_id)
+    carpeta = BIBLIOTECA / libro_id
+    archivo = conversor.audio(libro_id, n)
+    if not archivo.exists():
+        raise HTTPException(404, "Ese capítulo todavía no está convertido.")
+    info = json.loads(archivo.with_suffix(".json").read_text("utf-8"))
+    if info.get("traducido"):
+        _, _, texto = (carpeta / "texto_es" / f"{n:03d}.txt").read_text("utf-8").partition("\n\n")
+    else:
+        texto = (carpeta / "texto" / f"{n:03d}.txt").read_text("utf-8")
+    paginas = carpeta / "texto" / f"{n:03d}.paginas.json"
+    return {
+        "parrafos": [p for p in texto.split("\n\n")],
+        "paginas": json.loads(paginas.read_text("utf-8")) if paginas.exists() else None,
+        "marcas": info.get("marcas", []),
+        "segundos": info["segundos"],
+    }
+
+
 @app.get("/api/libros/{libro_id}/audio/{n}")
 def audio(libro_id: str, n: int):
     archivo = conversor.audio(libro_id, n)
@@ -251,4 +276,22 @@ async def sin_cache_para_la_app(peticion, siguiente):
     return respuesta
 
 
-app.mount("/", StaticFiles(directory=RAIZ / "web", html=True), name="web")
+APK = RAIZ / "android" / "Audiolibros.apk"
+
+
+@app.get("/", response_class=HTMLResponse)
+def pagina_de_descarga():
+    """Página para bajar la app desde el navegador del Aura (solo se ve desde el Wi-Fi de casa)."""
+    version = time.strftime("%d/%m/%Y %H:%M", time.localtime(APK.stat().st_mtime)) if APK.exists() else "sin compilar"
+    return (RAIZ / "descarga.html").read_text("utf-8").replace("{version}", version)
+
+
+@app.get("/descargar/Audiolibros.apk")
+def descargar_apk():
+    if not APK.exists():
+        raise HTTPException(404, "La app todavía no está compilada (android/compilar.ps1).")
+    return FileResponse(APK, media_type="application/vnd.android.package-archive", filename="Audiolibros.apk")
+
+
+# La versión web anterior (para el navegador de un celular) sigue en /web/
+app.mount("/web", StaticFiles(directory=RAIZ / "web", html=True), name="web")

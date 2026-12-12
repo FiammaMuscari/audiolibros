@@ -54,23 +54,23 @@ def codigo_kokoro(voz: str) -> str:
 
 
 def trozos(texto: str, maximo: int = 600):
-    """Párrafos, y los párrafos largos partidos por oraciones."""
-    for parrafo in texto.split("\n\n"):
+    """Párrafos, y los párrafos largos partidos por oraciones. Devuelve (trozo, fin_de_párrafo, nº de párrafo)."""
+    for indice, parrafo in enumerate(texto.split("\n\n")):
         parrafo = parrafo.strip()
         if not parrafo:
             continue
         if len(parrafo) <= maximo:
-            yield parrafo, True
+            yield parrafo, True, indice
             continue
         oraciones = re.split(r"(?<=[.!?…;])\s+", parrafo)
         actual = ""
         for oracion in oraciones:
             if actual and len(actual) + len(oracion) > maximo:
-                yield actual, False
+                yield actual, False, indice
                 actual = ""
             actual = f"{actual} {oracion}".strip()
         if actual:
-            yield actual, True
+            yield actual, True, indice
 
 
 class Conversor:
@@ -198,12 +198,13 @@ class Conversor:
         destino = self.audio(libro_id, n)
         destino.parent.mkdir(exist_ok=True)
         temporal = destino.with_suffix(".tmp")
-        partes = [(t, fin, PAUSA_PARRAFO if fin else 0.08) for t, fin in trozos(texto)]
+        partes = [(t, i, PAUSA_PARRAFO if fin else 0.08) for t, fin, i in trozos(texto)]
         simple = lambda s: re.sub(r"\W+", " ", s).strip().lower()
         if not simple(texto[:300]).startswith(simple(titulo)):
-            partes.insert(0, (titulo, True, PAUSA_TITULO))
+            partes.insert(0, (titulo, 0, PAUSA_TITULO))
         else:
-            partes[0] = (partes[0][0], True, PAUSA_TITULO)
+            partes[0] = (partes[0][0], partes[0][1], PAUSA_TITULO)
+        marcas = []  # [segundo, nº de párrafo]: para mostrar la página que se está leyendo
         total = sum(len(p[0]) for p in partes) or 1
         hecho = 0
         base = 0.25 if hacer_traduccion else 0.0
@@ -213,9 +214,11 @@ class Conversor:
             format="MP3", subtype="MPEG_LAYER_III", compression_level=COMPRESION,
             bitrate_mode="CONSTANT",
         ) as salida:
-            for frase, _, pausa in partes:
+            for frase, parrafo, pausa in partes:
                 if self.cancelar_actual:
                     break
+                if not marcas or marcas[-1][1] != parrafo:
+                    marcas.append([round(muestras / MUESTREO, 2), parrafo])
                 if re.search(r"\w", frase):
                     sonido, _ = kokoro.create(frase, voice=voz, speed=1.0, lang=idioma)
                     salida.write(sonido)
@@ -233,6 +236,6 @@ class Conversor:
         temporal.write_bytes(etiqueta + cuerpo)
         destino.with_suffix(".json").write_text(
             json.dumps({"segundos": round(muestras / MUESTREO, 1), "voz": voz,
-                        "traducido": bool(hacer_traduccion), "hecho": time.time()}), "utf-8"
+                        "traducido": bool(hacer_traduccion), "hecho": time.time(), "marcas": marcas}), "utf-8"
         )
         os.replace(temporal, destino)

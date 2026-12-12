@@ -20,19 +20,19 @@ New-Item -ItemType Directory -Force "$obra\clases", "$obra\dex", "$obra\res" | O
 
 Write-Host '1/5 Recursos'
 & "$bt\aapt2.exe" compile --dir "$aqui\res" -o "$obra\res\recursos.zip"
-if ($LASTEXITCODE) { throw 'aapt2 compile falló' }
+if ($LASTEXITCODE) { throw 'aapt2 compile fallo' }
 & "$bt\aapt2.exe" link -o "$obra\base.apk" -I $androidJar --manifest "$aqui\AndroidManifest.xml" "$obra\res\recursos.zip"
-if ($LASTEXITCODE) { throw 'aapt2 link falló' }
+if ($LASTEXITCODE) { throw 'aapt2 link fallo' }
 
 Write-Host '2/5 Java'
 $fuentes = Get-ChildItem "$aqui\src" -Recurse -Filter *.java | ForEach-Object { $_.FullName }
-& javac -encoding UTF-8 -source 8 -target 8 -nowarn -Xlint:-options -bootclasspath $androidJar -d "$obra\clases" @fuentes
-if ($LASTEXITCODE) { throw 'javac falló' }
+& javac -encoding UTF-8 --release 8 -nowarn -classpath $androidJar -d "$obra\clases" @fuentes
+if ($LASTEXITCODE) { throw 'javac fallo' }
 
 Write-Host '3/5 DEX'
 $clases = Get-ChildItem "$obra\clases" -Recurse -Filter *.class | ForEach-Object { $_.FullName }
 & "$bt\d8.bat" --release --min-api 21 --lib $androidJar --output "$obra\dex" @clases
-if ($LASTEXITCODE) { throw 'd8 falló' }
+if ($LASTEXITCODE) { throw 'd8 fallo' }
 
 Write-Host '4/5 Empaquetar'
 Copy-Item "$obra\base.apk" "$obra\sin-firmar.apk"
@@ -40,7 +40,7 @@ Push-Location "$obra\dex"
 & jar uf "$obra\sin-firmar.apk" classes.dex
 Pop-Location
 & "$bt\zipalign.exe" -f -p 4 "$obra\sin-firmar.apk" "$obra\alineada.apk"
-if ($LASTEXITCODE) { throw 'zipalign falló' }
+if ($LASTEXITCODE) { throw 'zipalign fallo' }
 
 Write-Host '5/5 Firmar'
 $llave = Join-Path $aqui 'firma.keystore'
@@ -50,5 +50,5 @@ if (-not (Test-Path $llave)) {
 }
 $salida = Join-Path $aqui 'Audiolibros.apk'
 & "$bt\apksigner.bat" sign --ks $llave --ks-pass pass:audiolibros --key-pass pass:audiolibros --out $salida "$obra\alineada.apk"
-if ($LASTEXITCODE) { throw 'apksigner falló' }
+if ($LASTEXITCODE) { throw 'apksigner fallo' }
 Write-Host "Listo: $salida"

@@ -85,6 +85,18 @@ $trabajo = {
     function Anotar($t) { Add-Content -Path $registro -Value ("[{0:HH:mm:ss}] {1}" -f (Get-Date), $t) -Encoding UTF8 }
     Set-Content -Path $registro -Value "Instalación de Audiolibros en $destino" -Encoding UTF8
     $estado.registro = $registro
+    # Si la app (o algo de su Python) está abierta, Windows no deja reemplazar sus archivos
+    # ("Acceso denegado ... onnxruntime_providers_shared.dll"): se cierra y se espera a que suelte todo.
+    function CerrarApp {
+        for ($i = 0; $i -lt 20; $i++) {
+            $abiertos = @(Get-CimInstance Win32_Process | Where-Object {
+                ($_.ExecutablePath -and $_.ExecutablePath -like "$destino\*") -or ($_.CommandLine -and $_.CommandLine -like "*$destino\Audiolibros.pyw*") })
+            if (-not $abiertos) { return }
+            foreach ($a in $abiertos) { Anotar "Cerrando $($a.Name) ($($a.ProcessId))"; Stop-Process -Id $a.ProcessId -Force -ErrorAction SilentlyContinue }
+            Start-Sleep -Milliseconds 700
+        }
+        throw 'La app Audiolibros sigue abierta y no se pudo cerrar. Ciérrala ("Cerrar del todo") y vuelve a intentar.'
+    }
     function Paso($t, $p) { $estado.paso = $t; $estado.pct = $p; $estado.detalle = ''; Anotar "== $t" }
     function Correr($exe, $argumentos) {
         $pi = New-Object System.Diagnostics.ProcessStartInfo($exe, $argumentos)
@@ -126,9 +138,7 @@ $trabajo = {
     }
     try {
         Paso 'Copiando la app' 2
-        # Si ya estaba instalada y abierta, se cierra para poder actualizarla.
-        Get-CimInstance Win32_Process -Filter "Name = 'pythonw.exe'" | Where-Object { $_.CommandLine -like "*$destino*" } |
-            ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+        CerrarApp
         New-Item -ItemType Directory -Force $destino | Out-Null
         if ((Resolve-Path $origen).Path -ne (Resolve-Path $destino).Path) {
         Get-ChildItem $origen -Force | Where-Object { $_.Name -notin '.venv', 'models', 'biblioteca', 'dist', '.git', '__pycache__', 'servidor.log' } |
@@ -155,6 +165,7 @@ $trabajo = {
         Correr $py '-m pip install --upgrade pip --disable-pip-version-check'
 
         Paso 'Instalando librerías' 20
+        CerrarApp
         Correr $py "-m pip install -r `"$destino\requirements.txt`" --disable-pip-version-check"
         $cuda = $null
         try {

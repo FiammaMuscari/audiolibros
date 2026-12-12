@@ -346,22 +346,19 @@ def descargar_apk():
     return FileResponse(APK, media_type="application/vnd.android.package-archive", filename="Audiolibros.apk")
 
 
-@app.get("/descargar/Audiolibros-PC.zip")
+@app.get("/descargar/Instalar-Audiolibros.cmd")
 def descargar_pc():
-    """La app de Windows, para instalarla en otra compu: se arma con los archivos de esta instalación."""
+    """La app de Windows en un solo archivo, para instalarla en otra compu."""
     import tempfile
-    import zipfile
 
+    from paquete import cmd_de_carpeta, cmd_de_zip
+
+    destino = Path(tempfile.gettempdir()) / "Instalar-Audiolibros.cmd"
     if ZIP_PC.exists():
-        return FileResponse(ZIP_PC, media_type="application/zip", filename="Audiolibros-PC.zip")
-    fuera = {".venv", "models", "biblioteca", "dist", ".git", "__pycache__", "obra"}
-    destino = Path(tempfile.gettempdir()) / "Audiolibros-PC.zip"
-    with zipfile.ZipFile(destino, "w", zipfile.ZIP_DEFLATED) as z:
-        for f in RAIZ.rglob("*"):
-            partes = f.relative_to(RAIZ).parts
-            if f.is_file() and not fuera.intersection(partes) and f.suffix not in (".log", ".keystore", ".tmp"):
-                z.write(f, Path("Audiolibros", *partes))
-    return FileResponse(destino, media_type="application/zip", filename="Audiolibros-PC.zip")
+        cmd_de_zip(ZIP_PC, destino)
+    else:
+        cmd_de_carpeta(RAIZ, destino)
+    return FileResponse(destino, media_type="application/octet-stream", filename="Instalar-Audiolibros.cmd")
 
 
 # La versión web anterior (para el navegador de un celular) sigue en /web/

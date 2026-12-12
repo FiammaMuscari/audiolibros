@@ -1,6 +1,9 @@
 ﻿# Instalador de Audiolibros para PC, con ventana y botones (Windows 10/11).
 # Lo abre "Instalar Audiolibros.cmd". Con -Automatico instala solo (para pruebas); -SinRed omite el paso de red.
 param([switch]$Automatico, [switch]$SinRed)
+# Para pruebas del instalador de un solo archivo (que no pasa parámetros).
+if ($env:AUDIOLIBROS_AUTOMATICO -eq '1') { $Automatico = $true }
+if ($env:AUDIOLIBROS_SIN_RED -eq '1') { $SinRed = $true }
 
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 [System.Windows.Forms.Application]::EnableVisualStyles()

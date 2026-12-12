@@ -15,10 +15,9 @@ Todo es gratis y corre en tu compu: nada se sube a internet.
 
 Descargas: la última versión en *Releases* de este repo (privado).
 
-**PC:** bajar `Audiolibros-PC.zip`, descomprimir y abrir `Instalar Audiolibros`: una ventana con botones
-instala todo (Python si
-falta, las librerías, la voz y el traductor (~2 GB), crea los accesos directos y pide permiso de
-administrador para que el Noax pueda conectarse (solo en redes privadas).
+**PC:** bajar `Instalar-Audiolibros.cmd` (un solo archivo) y abrirlo con doble clic: una ventana
+con botones instala todo (Python si falta, las librerías, la voz y el traductor) y crea el ícono
+Audiolibros en el escritorio. No es un .exe porque Windows bloquea los .exe sin firma digital paga.
 
 **Noax:** bajar `Audiolibros.apk` en el dispositivo y abrirlo. Con la app de PC abierta, también se
 baja desde el navegador del Noax en `http://IP-DE-LA-COMPU:8765` (la ventana de la app muestra la IP).

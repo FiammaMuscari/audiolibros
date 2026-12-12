@@ -1,5 +1,5 @@
 ﻿# Arma las dos apps para descargar, en dist\:
-#   Audiolibros-PC.zip  -> la app de Windows (descomprimir y abrir "Instalar Audiolibros")
+#   Instalar-Audiolibros.cmd -> la app de Windows en un solo archivo (doble clic e Instalar)
 #   Audiolibros.apk     -> la app del Noax / Android
 # Con -Publicar, además las sube como versión nueva a la página de descargas (GitHub, repo privado).
 param([switch]$Publicar)
@@ -19,12 +19,14 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 $zip = [System.IO.Compression.ZipFile]::Open((Join-Path $raiz 'dist\Audiolibros-PC.zip'), 'Update')
 [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, (Join-Path $raiz 'android\Audiolibros.apk'), 'Audiolibros/android/Audiolibros.apk')
 $zip.Dispose()
-Get-ChildItem dist | Select-Object Name, @{n='KB'; e={[math]::Round($_.Length / 1KB)}}
+& (Join-Path $raiz '.venv\Scripts\python.exe') (Join-Path $raiz 'paquete.py') (Join-Path $raiz 'dist\Audiolibros-PC.zip') (Join-Path $raiz 'dist\Instalar-Audiolibros.cmd')
+if ($LASTEXITCODE) { throw 'paquete.py fallo' }
+Get-ChildItem dist -Exclude Audiolibros-PC.zip | Select-Object Name, @{n='KB'; e={[math]::Round($_.Length / 1KB)}}
 
 if ($Publicar) {
     $version = 'v' + (Get-Date -Format 'yyyy.MM.dd-HHmm')
     $notas = @"
-**Para la PC (Windows 10/11):** bajar ``Audiolibros-PC.zip``, descomprimir y abrir ``Instalar Audiolibros``. Se instala con botones, como cualquier programa.
+**Para la PC (Windows 10/11):** bajar ``Instalar-Audiolibros.cmd`` y abrirlo con doble clic: se abre la ventana con el botón Instalar. Es un solo archivo, no hay que descomprimir nada.
 Baja la voz de Kokoro y el traductor, y se desinstala desde Configuración > Aplicaciones.
 
 **Para el Noax o cualquier Android:** bajar ``Audiolibros.apk`` en el dispositivo y abrirlo.
@@ -32,5 +34,5 @@ También se puede bajar desde la compu, con la app de Windows abierta: http://IP
 
 Las dos se encuentran solas por el Wi-Fi de casa.
 "@
-    gh release create $version dist\Audiolibros-PC.zip dist\Audiolibros.apk --title "Audiolibros $version" --notes $notas --latest
+    gh release create $version dist\Instalar-Audiolibros.cmd dist\Audiolibros.apk --title "Audiolibros $version" --notes $notas --latest
 }

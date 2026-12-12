@@ -14,6 +14,11 @@ Copy-Item android\Audiolibros.apk dist\Audiolibros.apk -Force
 # Solo lo que está guardado en git: sin modelos, sin biblioteca, sin claves.
 git archive --format=zip --prefix=Audiolibros/ -o dist\Audiolibros-PC.zip HEAD
 if ($LASTEXITCODE) { throw 'git archive fallo' }
+# La APK no está en git: se agrega, para que la compu donde se instale la ofrezca al Noax.
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$zip = [System.IO.Compression.ZipFile]::Open((Join-Path $raiz 'dist\Audiolibros-PC.zip'), 'Update')
+[void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, (Join-Path $raiz 'android\Audiolibros.apk'), 'Audiolibros/android/Audiolibros.apk')
+$zip.Dispose()
 Get-ChildItem dist | Select-Object Name, @{n='KB'; e={[math]::Round($_.Length / 1KB)}}
 
 if ($Publicar) {

@@ -348,10 +348,20 @@ def descargar_apk():
 
 @app.get("/descargar/Audiolibros-PC.zip")
 def descargar_pc():
-    """La app de Windows, para instalarla en otra compu de la casa."""
-    if not ZIP_PC.exists():
-        raise HTTPException(404, "Todavía no está empaquetada (empaquetar.ps1).")
-    return FileResponse(ZIP_PC, media_type="application/zip", filename="Audiolibros-PC.zip")
+    """La app de Windows, para instalarla en otra compu: se arma con los archivos de esta instalación."""
+    import tempfile
+    import zipfile
+
+    if ZIP_PC.exists():
+        return FileResponse(ZIP_PC, media_type="application/zip", filename="Audiolibros-PC.zip")
+    fuera = {".venv", "models", "biblioteca", "dist", ".git", "__pycache__", "obra"}
+    destino = Path(tempfile.gettempdir()) / "Audiolibros-PC.zip"
+    with zipfile.ZipFile(destino, "w", zipfile.ZIP_DEFLATED) as z:
+        for f in RAIZ.rglob("*"):
+            partes = f.relative_to(RAIZ).parts
+            if f.is_file() and not fuera.intersection(partes) and f.suffix not in (".log", ".keystore", ".tmp"):
+                z.write(f, Path("Audiolibros", *partes))
+    return FileResponse(destino, media_type="application/zip", filename="Audiolibros-PC.zip")
 
 
 # La versión web anterior (para el navegador de un celular) sigue en /web/

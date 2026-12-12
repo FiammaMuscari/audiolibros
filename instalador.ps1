@@ -78,18 +78,25 @@ $trabajo = {
     param($estado, $origen, $destino, $op)
     $ErrorActionPreference = 'Stop'
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-    function Paso($t, $p) { $estado.paso = $t; $estado.pct = $p; $estado.detalle = '' }
+    $registro = Join-Path $env:TEMP 'Audiolibros-instalacion.log'
+    function Anotar($t) { Add-Content -Path $registro -Value ("[{0:HH:mm:ss}] {1}" -f (Get-Date), $t) -Encoding UTF8 }
+    Set-Content -Path $registro -Value "Instalación de Audiolibros en $destino" -Encoding UTF8
+    $estado.registro = $registro
+    function Paso($t, $p) { $estado.paso = $t; $estado.pct = $p; $estado.detalle = ''; Anotar "== $t" }
     function Correr($exe, $argumentos) {
         $pi = New-Object System.Diagnostics.ProcessStartInfo($exe, $argumentos)
         $pi.UseShellExecute = $false; $pi.CreateNoWindow = $true
         $pi.RedirectStandardOutput = $true; $pi.RedirectStandardError = $true
+        Anotar "> $exe $argumentos"
         $p = [System.Diagnostics.Process]::Start($pi)
         $err = $p.StandardError.ReadToEndAsync()
         while (-not $p.StandardOutput.EndOfStream) {
             $linea = $p.StandardOutput.ReadLine()
-            if ($linea.Trim()) { $estado.detalle = $linea.Trim() }
+            if ($linea.Trim()) { $estado.detalle = $linea.Trim(); Anotar $linea }
         }
         $p.WaitForExit()
+        if ($err.Result) { Anotar $err.Result }
+        Anotar "  (código $($p.ExitCode))"
         if ($p.ExitCode -ne 0) { throw "Falló: $exe $argumentos`n$($err.Result)" }
     }
     function Bajar($url, $archivo, $desde, $hasta) {
@@ -214,7 +221,13 @@ $trabajo = {
 
         if (-not $op.sinRed) {
             Paso 'Permiso para que el Noax se conecte (Windows va a preguntar)' 95
-            Start-Process powershell -Verb RunAs -Wait -WindowStyle Hidden -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$destino\permitir-red.ps1`""
+            # Si se rechaza el permiso, la app queda instalada igual: se puede dar después con un botón.
+            try {
+                Start-Process powershell -Verb RunAs -Wait -WindowStyle Hidden -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$destino\permitir-red.ps1`""
+            } catch {
+                $estado.sinPermiso = $true
+                Anotar "Permiso de red no dado: $($_.Exception.Message)"
+            }
         }
 
         try {
@@ -224,6 +237,7 @@ $trabajo = {
         Paso 'Listo' 100
     } catch {
         $estado.error = $_.Exception.Message
+        Anotar "ERROR: $($_.Exception.Message)`n$($_.ScriptStackTrace)"
     } finally {
         $estado.fin = $true
     }
@@ -240,13 +254,29 @@ $reloj.Add_Tick({
     if ($estado.error) {
         $paso.Text = 'No se pudo terminar la instalación'
         $detalle.Text = ($estado.error -split "`n")[0]
-        [System.Windows.Forms.MessageBox]::Show("No se pudo terminar la instalación:`n`n$($estado.error)`n`nRevisa la conexión a internet y vuelve a abrir el instalador: sigue desde donde quedó.", 'Audiolibros', 'OK', 'Error') | Out-Null
+        if ($Automatico) { $f.Close(); return }
+        [System.Windows.Forms.MessageBox]::Show("No se pudo terminar la instalación:`n`n$($estado.error)`n`nDetalle en: $($estado.registro)`n`nRevisa la conexión a internet y vuelve a abrir el instalador: sigue desde donde quedó.", 'Audiolibros', 'OK', 'Error') | Out-Null
         $bCancelar.Text = 'Cerrar'; $bCancelar.Enabled = $true
         return
     }
     $paso.Text = 'Audiolibros quedó instalado'
     $detalle.Text = "En el Noax: abre el navegador y entra a http://$($estado.ip):8765 para bajar la app." +
         "`r`nLas dos apps se encuentran solas por el Wi-Fi."
+    if ($estado.sinPermiso) {
+        $paso.Text = 'Instalado, pero falta el permiso de red'
+        $detalle.Text = 'Sin ese permiso el Noax no puede conectarse. Toca "Dar permiso de red" y responde Sí cuando Windows pregunte.'
+        $bRed = New-Object System.Windows.Forms.Button
+        $bRed.Text = 'Dar permiso de red'; $bRed.Location = New-Object System.Drawing.Point(28, 415); $bRed.Size = New-Object System.Drawing.Size(170, 36)
+        $bRed.Add_Click({
+            try {
+                Start-Process powershell -Verb RunAs -Wait -WindowStyle Hidden -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$destino\permitir-red.ps1`""
+                $paso.Text = 'Audiolibros quedó instalado'
+                $detalle.Text = "Permiso dado. En el Noax: abre el navegador y entra a http://$($estado.ip):8765 para bajar la app."
+                $bRed.Visible = $false
+            } catch { $detalle.Text = 'Windows no dio el permiso. Vuelve a tocar el botón y responde Sí.' }
+        })
+        $f.Controls.Add($bRed)
+    }
     $bInstalar.Text = 'Abrir Audiolibros'; $bInstalar.Width = 150; $bInstalar.Left = 282; $bInstalar.Enabled = $true
     $bCancelar.Text = 'Cerrar'; $bCancelar.Enabled = $true
     if ($Automatico) { $bInstalar.PerformClick() }

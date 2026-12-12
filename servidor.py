@@ -17,13 +17,42 @@ from libros import leer_libro
 RAIZ = Path(__file__).parent
 BIBLIOTECA = RAIZ / "biblioteca"
 BIBLIOTECA.mkdir(exist_ok=True)
-# Bytes de audio por carácter de texto (Opus ~24 kbps, ~15 caracteres por segundo).
+# Bytes de audio por carácter de texto (MP3 ~32 kbps, ~15 caracteres por segundo).
 # Se corrige con lo que ya se convirtió de cada libro.
-BYTES_POR_CARACTER = 210
+BYTES_POR_CARACTER = 260
 CARACTERES_POR_SEGUNDO = 15.5
 
 app = FastAPI()
 conversor = Conversor(BIBLIOTECA)
+PUERTO = 8765
+PUERTO_AVISO = 8766
+
+
+def responder_busquedas():
+    """El Aura6 manda "audiolibros?" a toda la red Wi-Fi y la compu contesta con su puerto."""
+    import socket
+
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    try:
+        s.bind(("0.0.0.0", PUERTO_AVISO))
+    except OSError:
+        return
+    while True:
+        try:
+            datos, origen = s.recvfrom(256)
+            if datos.strip() == b"audiolibros?":
+                respuesta = json.dumps({"nombre": socket.gethostname(), "puerto": PUERTO})
+                s.sendto(respuesta.encode(), origen)
+        except OSError:
+            pass
+
+
+@app.on_event("startup")
+def al_iniciar():
+    import threading
+
+    threading.Thread(target=responder_busquedas, daemon=True).start()
 
 
 def cargar(libro_id: str) -> dict:
@@ -60,6 +89,7 @@ def detalle(libro: dict) -> dict:
 def resumen(libro: dict) -> dict:
     listos = sum(conversor.audio(libro["id"], c["n"]).exists() for c in libro["capitulos"])
     return {k: libro[k] for k in ("id", "titulo", "autor", "idioma", "voz")} | {
+        "traducir": libro.get("traducir", False),
         "total": len(libro["capitulos"]),
         "listos": listos,
     }
@@ -153,6 +183,32 @@ def cambiar_voz(libro_id: str, cuerpo: Voz):
     return detalle(libro)
 
 
+class Traducir(BaseModel):
+    traducir: bool
+
+
+@app.put("/api/libros/{libro_id}/traducir")
+def cambiar_traduccion(libro_id: str, cuerpo: Traducir):
+    """Solo para libros en inglés: el audio sale traducido al español."""
+    libro = cargar(libro_id)
+    libro["traducir"] = bool(cuerpo.traducir) and libro["idioma"] == "en"
+    if libro["traducir"] and not libro["voz"].startswith(("ef_", "em_")):
+        libro["voz"] = "ef_dora"
+    if not libro["traducir"] and libro["idioma"] == "en" and libro["voz"].startswith(("ef_", "em_")):
+        libro["voz"] = VOZ_POR_IDIOMA["en"]
+    guardar(libro)
+    return detalle(libro)
+
+
+@app.delete("/api/libros/{libro_id}/audio/{n}")
+def rehacer(libro_id: str, n: int):
+    """Borra el audio de un capítulo en la compu (por ejemplo, para rehacerlo con otra voz)."""
+    archivo = conversor.audio(libro_id, n)
+    archivo.unlink(missing_ok=True)
+    archivo.with_suffix(".json").unlink(missing_ok=True)
+    return detalle(cargar(libro_id))
+
+
 class Pedido(BaseModel):
     capitulos: list[int]
 
@@ -184,7 +240,7 @@ def audio(libro_id: str, n: int):
     archivo = conversor.audio(libro_id, n)
     if not archivo.exists():
         raise HTTPException(404, "Ese capítulo todavía no está convertido.")
-    return FileResponse(archivo, media_type="audio/ogg", headers={"Cache-Control": "no-store"})
+    return FileResponse(archivo, media_type="audio/mpeg", headers={"Cache-Control": "no-store"})
 
 
 @app.middleware("http")

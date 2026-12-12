@@ -3,3 +3,7 @@ models/
 biblioteca/
 __pycache__/
 prueba*.ogg
+android/obra/
+android/*.apk
+android/firma.keystore
+servidor.log

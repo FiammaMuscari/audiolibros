@@ -14,7 +14,7 @@ RAIZ = Path(__file__).parent
 MODELO = RAIZ / "models" / "kokoro-v1.0.onnx"
 VOCES = RAIZ / "models" / "voices-v1.0.bin"
 MUESTREO = 24000
-COMPRESION = 0.92  # Opus a ~24 kbps: unos 11 MB por hora de audio
+COMPRESION = 0.85  # MP3 a ~32 kbps: unos 14 MB por hora, se reproduce en cualquier Android
 PAUSA_PARRAFO = 0.45
 PAUSA_TITULO = 1.0
 
@@ -29,6 +29,20 @@ VOCES_DISPONIBLES = [
     {"id": "bm_george", "nombre": "George (inglés británico, hombre)", "idioma": "en"},
 ]
 VOZ_POR_IDIOMA = {"es": "ef_dora", "en": "af_heart"}
+
+
+def etiquetas_id3(titulo: str, album: str, autor: str, pista: int, total: int) -> bytes:
+    """Etiqueta ID3v2.3 para que la app de música muestre el libro como un álbum ordenado."""
+    def marco(clave: str, valor: str) -> bytes:
+        datos = b"\x01" + valor.encode("utf-16")  # UTF-16 con BOM
+        return clave.encode() + len(datos).to_bytes(4, "big") + b"\x00\x00" + datos
+
+    cuerpo = marco("TIT2", titulo) + marco("TALB", album) + marco("TRCK", f"{pista}/{total}") + marco("TCON", "Audiobook")
+    if autor:
+        cuerpo += marco("TPE1", autor) + marco("TPE2", autor)
+    largo = len(cuerpo)
+    seguro = bytes([(largo >> 21) & 0x7F, (largo >> 14) & 0x7F, (largo >> 7) & 0x7F, largo & 0x7F])
+    return b"ID3\x03\x00\x00" + seguro + cuerpo
 
 
 def codigo_kokoro(voz: str) -> str:
@@ -70,6 +84,7 @@ class Conversor:
         self.bloqueo = threading.Lock()
         self.hay_trabajo = threading.Event()
         self._kokoro = None
+        self._traductor = None
         self.dispositivo = "sin cargar"
         threading.Thread(target=self._trabajar, daemon=True).start()
 
@@ -105,7 +120,7 @@ class Conversor:
         return {"estado": "sin_convertir"}
 
     def audio(self, libro_id: str, n: int) -> Path:
-        return self.biblioteca / libro_id / "audio" / f"{n:03d}.ogg"
+        return self.biblioteca / libro_id / "audio" / f"{n:03d}.mp3"
 
     # --- trabajo ---
     def kokoro(self):
@@ -158,7 +173,25 @@ class Conversor:
         libro = json.loads((carpeta / "libro.json").read_text("utf-8"))
         capitulo = libro["capitulos"][n - 1]
         texto = (carpeta / "texto" / f"{n:03d}.txt").read_text("utf-8")
+        titulo = capitulo["titulo"]
         voz = libro["voz"]
+        kokoro = self.kokoro()  # también carga las librerías de NVIDIA que usa el traductor
+        hacer_traduccion = libro.get("traducir") and libro["idioma"] == "en"
+        if hacer_traduccion:
+            # Se traduce una vez y se guarda; rehacer el audio no vuelve a traducir.
+            traducido = carpeta / "texto_es" / f"{n:03d}.txt"
+            if not traducido.exists():
+                from traductor import Traductor
+                if self._traductor is None:
+                    self._traductor = Traductor()
+                avance = lambda f: setattr(self, "progreso", 0.25 * f)
+                es = self._traductor.traducir(titulo) + "\n\n" + self._traductor.traducir(texto, avance)
+                traducido.parent.mkdir(exist_ok=True)
+                traducido.write_text(es, "utf-8")
+            # Primera línea: el título traducido; el resto, el capítulo.
+            titulo, _, texto = traducido.read_text("utf-8").partition("\n\n")
+            if not voz.startswith(("ef_", "em_")):
+                voz = "ef_dora"
         idioma = codigo_kokoro(voz)
         kokoro = self.kokoro()
 
@@ -167,16 +200,18 @@ class Conversor:
         temporal = destino.with_suffix(".tmp")
         partes = [(t, fin, PAUSA_PARRAFO if fin else 0.08) for t, fin in trozos(texto)]
         simple = lambda s: re.sub(r"\W+", " ", s).strip().lower()
-        if not simple(texto[:300]).startswith(simple(capitulo["titulo"])):
-            partes.insert(0, (capitulo["titulo"], True, PAUSA_TITULO))
+        if not simple(texto[:300]).startswith(simple(titulo)):
+            partes.insert(0, (titulo, True, PAUSA_TITULO))
         else:
             partes[0] = (partes[0][0], True, PAUSA_TITULO)
         total = sum(len(p[0]) for p in partes) or 1
         hecho = 0
+        base = 0.25 if hacer_traduccion else 0.0
         muestras = 0
         with sf.SoundFile(
             str(temporal), "w", samplerate=MUESTREO, channels=1,
-            format="OGG", subtype="OPUS", compression_level=COMPRESION,
+            format="MP3", subtype="MPEG_LAYER_III", compression_level=COMPRESION,
+            bitrate_mode="CONSTANT",
         ) as salida:
             for frase, _, pausa in partes:
                 if self.cancelar_actual:
@@ -189,11 +224,15 @@ class Conversor:
                 salida.write(silencio)
                 muestras += len(silencio)
                 hecho += len(frase)
-                self.progreso = hecho / total
+                self.progreso = base + (1 - base) * hecho / total
         if self.cancelar_actual:
             temporal.unlink(missing_ok=True)
             return
+        etiqueta = etiquetas_id3(f"{n:02d}. {titulo}", libro["titulo"], libro.get("autor", ""), n, len(libro["capitulos"]))
+        cuerpo = temporal.read_bytes()
+        temporal.write_bytes(etiqueta + cuerpo)
         destino.with_suffix(".json").write_text(
-            json.dumps({"segundos": round(muestras / MUESTREO, 1), "voz": voz, "hecho": time.time()}), "utf-8"
+            json.dumps({"segundos": round(muestras / MUESTREO, 1), "voz": voz,
+                        "traducido": bool(hacer_traduccion), "hecho": time.time()}), "utf-8"
         )
         os.replace(temporal, destino)

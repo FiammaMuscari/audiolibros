@@ -291,10 +291,22 @@ def audio(libro_id: str, n: int):
     return FileResponse(archivo, media_type="audio/mpeg", headers={"Cache-Control": "no-store"})
 
 
+def direcciones_propias() -> set:
+    """Las direcciones de esta compu: sus pedidos no cuentan como "Aura conectado"."""
+    import socket
+
+    propias = {"127.0.0.1", "::1"}
+    try:
+        propias.update(socket.gethostbyname_ex(socket.gethostname())[2])
+    except OSError:
+        pass
+    return propias
+
+
 @app.middleware("http")
 async def sin_cache_para_la_app(peticion, siguiente):
     cliente = peticion.client.host if peticion.client else ""
-    if cliente and cliente not in ("127.0.0.1", "::1"):
+    if cliente and cliente not in direcciones_propias():
         ultimo_dispositivo.update(ip=cliente, cuando=time.time())
     respuesta = await siguiente(peticion)
     if not peticion.url.path.startswith("/api/"):
@@ -303,6 +315,7 @@ async def sin_cache_para_la_app(peticion, siguiente):
 
 
 APK = RAIZ / "android" / "Audiolibros.apk"
+ZIP_PC = RAIZ / "dist" / "Audiolibros-PC.zip"
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -317,6 +330,14 @@ def descargar_apk():
     if not APK.exists():
         raise HTTPException(404, "La app todavía no está compilada (android/compilar.ps1).")
     return FileResponse(APK, media_type="application/vnd.android.package-archive", filename="Audiolibros.apk")
+
+
+@app.get("/descargar/Audiolibros-PC.zip")
+def descargar_pc():
+    """La app de Windows, para instalarla en otra compu de la casa."""
+    if not ZIP_PC.exists():
+        raise HTTPException(404, "Todavía no está empaquetada (empaquetar.ps1).")
+    return FileResponse(ZIP_PC, media_type="application/zip", filename="Audiolibros-PC.zip")
 
 
 # La versión web anterior (para el navegador de un celular) sigue en /web/

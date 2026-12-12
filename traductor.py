@@ -18,7 +18,7 @@ def es_formula(oracion: str) -> bool:
         return True
     palabras = re.findall(r"[A-Za-zÁÉÍÓÚáéíóúñÑ]{3,}", oracion)
     simbolos = sum(ch in SIMBOLOS_MATEMATICOS or ch.isdigit() for ch in sin_espacios)
-    return simbolos / len(sin_espacios) > 0.35 or len(palabras) < 2
+    return simbolos / len(sin_espacios) > 0.35 or not palabras
 
 
 ABREVIATURAS = ("Fig.", "Figs.", "Eq.", "Eqs.", "Dr.", "Mr.", "Ms.", "vs.", "al.", "e.g.", "i.e.", "No.",

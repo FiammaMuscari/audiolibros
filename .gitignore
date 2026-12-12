@@ -7,3 +7,4 @@ android/obra/
 android/*.apk
 android/firma.keystore
 servidor.log
+dist/

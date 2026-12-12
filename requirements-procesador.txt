@@ -1,0 +1,2 @@
+# Sin placa NVIDIA: todo con el procesador (más lento, igual funciona).
+onnxruntime

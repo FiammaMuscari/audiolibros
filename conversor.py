@@ -10,6 +10,8 @@ from pathlib import Path
 
 import numpy as np
 
+from pronunciar import para_leer
+
 RAIZ = Path(__file__).parent
 MODELO = RAIZ / "models" / "kokoro-v1.0.onnx"
 VOCES = RAIZ / "models" / "voices-v1.0.bin"
@@ -220,7 +222,7 @@ class Conversor:
                 if not marcas or marcas[-1][1] != parrafo:
                     marcas.append([round(muestras / MUESTREO, 2), parrafo])
                 if re.search(r"\w", frase):
-                    sonido, _ = kokoro.create(frase, voice=voz, speed=1.0, lang=idioma)
+                    sonido, _ = kokoro.create(para_leer(frase, idioma), voice=voz, speed=1.0, lang=idioma)
                     salida.write(sonido)
                     muestras += len(sonido)
                 silencio = np.zeros(int(MUESTREO * pausa), dtype=np.float32)

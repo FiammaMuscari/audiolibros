@@ -1,4 +1,4 @@
-# Compila Audiolibros.apk sin Gradle: javac + d8 + aapt2 + apksigner.
+﻿# Compila Audiolibros.apk sin Gradle: javac + d8 + aapt2 + apksigner.
 # Necesita: Java 17 y el SDK de Android (platforms;android-28 y build-tools;34.0.0).
 # Rutas por defecto: ..\..\audiolibros-herramientas (lo arma instalar-herramientas.ps1).
 param(

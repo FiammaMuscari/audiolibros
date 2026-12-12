@@ -1,4 +1,4 @@
-# Deja que el Aura llegue a la compu por el Wi-Fi de casa. Necesita permiso de administrador.
+﻿# Deja que el Aura llegue a la compu por el Wi-Fi de casa. Necesita permiso de administrador.
 #  - Marca la red Wi-Fi actual como "privada" (en "pública" Windows bloquea todo lo que entra).
 #  - Abre el puerto 8765 (la app) y 8766 (para que el Aura encuentre la compu), solo en redes privadas.
 if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {

@@ -7,7 +7,7 @@ import tempfile
 import time
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, UploadFile
+from fastapi import FastAPI, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -27,6 +27,9 @@ app = FastAPI()
 conversor = Conversor(BIBLIOTECA)
 PUERTO = 8765
 PUERTO_AVISO = 8766
+# Para la ventana de la app de Windows
+ultimo_dispositivo: dict = {}          # {"ip": ..., "cuando": time.time()}
+pedir_ventana = __import__("threading").Event()  # otra copia de la app pidió mostrar la ventana
 
 
 def responder_busquedas():
@@ -98,11 +101,31 @@ def resumen(libro: dict) -> dict:
 
 @app.get("/api/estado")
 def estado():
+    actual = conversor.actual
+    trabajo = None
+    if actual:
+        try:
+            libro = cargar(actual[0])
+            trabajo = {"libro": libro["titulo"], "n": actual[1], "total": len(libro["capitulos"]),
+                       "capitulo": libro["capitulos"][actual[1] - 1]["titulo"], "progreso": round(conversor.progreso, 3)}
+        except Exception:
+            pass
     return {
+        "app": "audiolibros",
         "dispositivo": conversor.dispositivo,
         "en_cola": len(conversor.cola),
-        "convirtiendo": conversor.actual is not None,
+        "convirtiendo": actual is not None,
+        "trabajo": trabajo,
+        "ultimo_dispositivo": ultimo_dispositivo or None,
     }
+
+
+@app.post("/api/ventana")
+def mostrar_ventana(peticion: Request):
+    """Abrir la app de nuevo (con la app ya andando) muestra su ventana. Solo desde la propia compu."""
+    if peticion.client and peticion.client.host in ("127.0.0.1", "::1"):
+        pedir_ventana.set()
+    return {"ok": True}
 
 
 @app.get("/api/voces")
@@ -270,6 +293,9 @@ def audio(libro_id: str, n: int):
 
 @app.middleware("http")
 async def sin_cache_para_la_app(peticion, siguiente):
+    cliente = peticion.client.host if peticion.client else ""
+    if cliente and cliente not in ("127.0.0.1", "::1"):
+        ultimo_dispositivo.update(ip=cliente, cuando=time.time())
     respuesta = await siguiente(peticion)
     if not peticion.url.path.startswith("/api/"):
         respuesta.headers["Cache-Control"] = "no-cache"

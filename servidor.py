@@ -350,8 +350,7 @@ def pagina_de_descarga(peticion: Request):
 ARRANQUE = r"""$ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 Write-Host 'Bajando Audiolibros para PC...'
-$t = Join-Path $env:TEMP 'Audiolibros-instalador'
-if (Test-Path $t) { Remove-Item $t -Recurse -Force }
+$t = Join-Path $env:TEMP ('Audiolibros-instalador-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
 New-Item -ItemType Directory $t | Out-Null
 Invoke-WebRequest '{origen}/descargar/app.zip' -OutFile (Join-Path $t 'app.zip') -UseBasicParsing
 Add-Type -AssemblyName System.IO.Compression.FileSystem

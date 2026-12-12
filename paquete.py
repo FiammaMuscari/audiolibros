@@ -15,7 +15,7 @@ from pathlib import Path
 
 CABECERA = r"""@echo off
 rem Instalador de Audiolibros para PC: este unico archivo lleva todo. Doble clic para instalar.
-powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -Command "$f = $env:AUDIOLIBROS_ESTE; $t = Join-Path $env:TEMP 'Audiolibros-instalador'; if (Test-Path $t) { Remove-Item $t -Recurse -Force }; New-Item -ItemType Directory $t | Out-Null; $s = [IO.File]::ReadAllText($f); $i = $s.LastIndexOf('::DATOS::'); [IO.File]::WriteAllBytes((Join-Path $t 'app.zip'), [Convert]::FromBase64String($s.Substring($i + 9))); Add-Type -AssemblyName System.IO.Compression.FileSystem; [IO.Compression.ZipFile]::ExtractToDirectory((Join-Path $t 'app.zip'), $t); & (Join-Path $t 'Audiolibros\instalador.ps1')"
+powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -Command "$f = $env:AUDIOLIBROS_ESTE; $t = Join-Path $env:TEMP ('Audiolibros-instalador-' + [guid]::NewGuid().ToString('N').Substring(0, 8)); New-Item -ItemType Directory $t | Out-Null; $s = [IO.File]::ReadAllText($f); $i = $s.LastIndexOf('::DATOS::'); [IO.File]::WriteAllBytes((Join-Path $t 'app.zip'), [Convert]::FromBase64String($s.Substring($i + 9))); Add-Type -AssemblyName System.IO.Compression.FileSystem; [IO.Compression.ZipFile]::ExtractToDirectory((Join-Path $t 'app.zip'), $t); & (Join-Path $t 'Audiolibros\instalador.ps1')"
 exit /b
 """
 

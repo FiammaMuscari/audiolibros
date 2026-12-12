@@ -23,7 +23,7 @@ $f.MaximizeBox = $false
 $f.StartPosition = 'CenterScreen'
 $f.BackColor = [System.Drawing.Color]::White
 $f.Font = $fuente
-if (Test-Path "$origen\icono.ico") { $f.Icon = New-Object System.Drawing.Icon("$origen\icono.ico") }
+if (Test-Path "$origen\icono.ico") { $f.Icon = New-Object System.Drawing.Icon((New-Object System.IO.MemoryStream(,[System.IO.File]::ReadAllBytes("$origen\icono.ico")))) }
 
 function Etiqueta($texto, $x, $y, $w, $h, $fnt) {
     $l = New-Object System.Windows.Forms.Label
@@ -44,7 +44,7 @@ function Boton($texto, $x, $w) {
 
 if (Test-Path "$origen\android\res\drawable\icono.png") {
     $logo = New-Object System.Windows.Forms.PictureBox
-    $logo.Image = [System.Drawing.Image]::FromFile("$origen\android\res\drawable\icono.png")
+    $logo.Image = [System.Drawing.Image]::FromStream((New-Object System.IO.MemoryStream(,[System.IO.File]::ReadAllBytes("$origen\android\res\drawable\icono.png"))))
     $logo.SizeMode = 'Zoom'; $logo.Location = New-Object System.Drawing.Point(24, 20); $logo.Size = New-Object System.Drawing.Size(64, 64)
     $f.Controls.Add($logo)
 }

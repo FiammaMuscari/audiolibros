@@ -197,10 +197,17 @@ def leer_pdf(ruta: Path, paginas_por_parte: int = 15) -> dict:
     }
 
 
-def leer_libro(ruta: Path) -> dict:
+def leer_libro(ruta: Path, nombre: str | None = None) -> dict:
+    """nombre: el nombre original del archivo, para el título si el libro no trae uno."""
     extension = ruta.suffix.lower()
     if extension == ".epub":
-        return leer_epub(ruta)
-    if extension == ".pdf":
-        return leer_pdf(ruta)
-    raise ValueError("Solo se aceptan archivos EPUB o PDF.")
+        datos = leer_epub(ruta)
+    elif extension == ".pdf":
+        datos = leer_pdf(ruta)
+    else:
+        raise ValueError("Solo se aceptan archivos EPUB o PDF.")
+    if nombre and datos["titulo"] == ruta.stem:
+        # Sin título adentro: el nombre del archivo, sin el número de orden ("03 - ").
+        import re
+        datos["titulo"] = re.sub(r"^\d{1,3}\s*[-.)]\s*", "", Path(nombre).stem).strip() or Path(nombre).stem
+    return datos

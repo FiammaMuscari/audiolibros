@@ -15,7 +15,8 @@ Todo es gratis y corre en tu compu: nada se sube a internet.
 
 Descargas: la última versión en *Releases* de este repo (privado).
 
-**PC:** bajar `Audiolibros-PC.zip`, descomprimir y doble clic en `instalar.bat`. Instala Python si
+**PC:** bajar `Audiolibros-PC.zip`, descomprimir y abrir `Instalar Audiolibros`: una ventana con botones
+instala todo (Python si
 falta, las librerías, la voz y el traductor (~2 GB), crea los accesos directos y pide permiso de
 administrador para que el Noax pueda conectarse (solo en redes privadas).
 

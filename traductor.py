@@ -8,6 +8,7 @@ import re
 from pathlib import Path
 
 MODELOS = Path(__file__).parent / "models"
+NORMALIZAR = str.maketrans({"–": "-", "—": " - ", "‘": "'", "’": "'", "“": '"', "”": '"', "…": "...", "\u00a0": " "})
 SIMBOLOS_MATEMATICOS = set("=+−-×÷*/^√∫∑∏∂∇≈≠≤≥<>±∞πθλμσΔΩαβγδεφψω()[]{}|_")
 
 
@@ -72,6 +73,8 @@ class Traductor:
         self._sp = sentencepiece.SentencePieceProcessor(model_file=str(spm))
 
     def _lote(self, oraciones: list[str]) -> list[str]:
+        # Signos que el vocabulario del traductor no conoce (salen como "⁇")
+        oraciones = [o.translate(NORMALIZAR) for o in oraciones]
         if self.nombre == "nllb":
             fuentes = [["eng_Latn"] + self._sp.encode(o, out_type=str)[:400] + ["</s>"] for o in oraciones]
             opciones = dict(target_prefix=[["spa_Latn"]] * len(fuentes), beam_size=4, max_batch_size=16,
@@ -92,7 +95,7 @@ class Traductor:
             tokens = r.hypotheses[0]
             if self.nombre == "nllb" and tokens and tokens[0] == "spa_Latn":
                 tokens = tokens[1:]
-            salida.append(self._sp.decode(tokens).strip())
+            salida.append(self._sp.decode(tokens).replace("⁇", "").replace("  ", " ").strip())
         return salida
 
     def traducir(self, texto: str, al_avanzar=None) -> str:

@@ -158,7 +158,7 @@ async def subir(archivo: UploadFile):
         temporal.unlink()
         return detalle(cargar(libro_id))
     try:
-        datos = leer_libro(temporal)
+        datos = leer_libro(temporal, nombre)
     except ValueError as e:
         temporal.unlink()
         raise HTTPException(400, str(e))

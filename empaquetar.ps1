@@ -1,5 +1,5 @@
 ﻿# Arma las dos apps para descargar, en dist\:
-#   Audiolibros-PC.zip  -> la app de Windows (descomprimir y doble clic en instalar.bat)
+#   Audiolibros-PC.zip  -> la app de Windows (descomprimir y abrir "Instalar Audiolibros")
 #   Audiolibros.apk     -> la app del Noax / Android
 # Con -Publicar, además las sube como versión nueva a la página de descargas (GitHub, repo privado).
 param([switch]$Publicar)
@@ -19,8 +19,8 @@ Get-ChildItem dist | Select-Object Name, @{n='KB'; e={[math]::Round($_.Length / 
 if ($Publicar) {
     $version = 'v' + (Get-Date -Format 'yyyy.MM.dd-HHmm')
     $notas = @"
-**Para la PC (Windows 10/11):** bajar ``Audiolibros-PC.zip``, descomprimir y hacer doble clic en ``instalar.bat``.
-Instala Python si falta, la voz de Kokoro y el traductor (unos 2 GB en total) y abre la app.
+**Para la PC (Windows 10/11):** bajar ``Audiolibros-PC.zip``, descomprimir y abrir ``Instalar Audiolibros``. Se instala con botones, como cualquier programa.
+Baja la voz de Kokoro y el traductor, y se desinstala desde Configuración > Aplicaciones.
 
 **Para el Noax o cualquier Android:** bajar ``Audiolibros.apk`` en el dispositivo y abrirlo.
 También se puede bajar desde la compu, con la app de Windows abierta: http://IP-DE-LA-COMPU:8765

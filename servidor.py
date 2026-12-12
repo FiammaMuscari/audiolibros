@@ -87,7 +87,10 @@ def detalle(libro: dict) -> dict:
             c["bytes_estimados"] = round(c["caracteres"] * por_caracter)
             c["segundos_estimados"] = round(c["caracteres"] / por_segundo)
     listos = sum(c["estado"] == "listo" for c in capitulos)
-    return {**libro, "capitulos": capitulos, "listos": listos}
+    # El libro entero en un solo archivo: lo que ya está hecho más lo que falta estimado.
+    entero = sum(c.get("bytes", 0) if c["estado"] == "listo" else c.get("bytes_estimados", 0) for c in capitulos)
+    return {**libro, "capitulos": capitulos, "listos": listos, "entero_bytes": entero,
+            "entero_listo": listos == len(capitulos)}
 
 
 def resumen(libro: dict) -> dict:
@@ -288,6 +291,17 @@ def audio(libro_id: str, n: int):
     archivo = conversor.audio(libro_id, n)
     if not archivo.exists():
         raise HTTPException(404, "Ese capítulo todavía no está convertido.")
+    return FileResponse(archivo, media_type="audio/mpeg", headers={"Cache-Control": "no-store"})
+
+
+@app.get("/api/libros/{libro_id}/entero")
+def entero(libro_id: str):
+    """Todo el libro en un solo MP3 (cuando están todos los capítulos)."""
+    libro = cargar(libro_id)
+    try:
+        archivo = conversor.libro_entero(libro)
+    except FileNotFoundError as e:
+        raise HTTPException(409, f"Faltan {len(e.args[0])} capítulos por generar.")
     return FileResponse(archivo, media_type="audio/mpeg", headers={"Cache-Control": "no-store"})
 
 

@@ -121,6 +121,30 @@ class Conversor:
             return {"estado": "error", "mensaje": self.error[clave]}
         return {"estado": "sin_convertir"}
 
+    def libro_entero(self, libro: dict) -> Path:
+        """Une los MP3 de todos los capítulos en uno solo (se rearma si cambió alguno).
+
+        Los MP3 son de tasa fija y sin encabezado Xing: alcanza con sacar la etiqueta ID3 de cada
+        parte y poner una sola al principio."""
+        partes = [self.audio(libro["id"], c["n"]) for c in libro["capitulos"]]
+        faltan = [c["n"] for c, p in zip(libro["capitulos"], partes) if not p.exists()]
+        if faltan:
+            raise FileNotFoundError(faltan)
+        destino = self.biblioteca / libro["id"] / "audio" / "completo.mp3"
+        if destino.exists() and destino.stat().st_mtime >= max(p.stat().st_mtime for p in partes):
+            return destino
+        temporal = destino.with_suffix(".tmp")
+        with open(temporal, "wb") as salida:
+            salida.write(etiquetas_id3(libro["titulo"], libro["titulo"], libro.get("autor") or "", 1, 1))
+            for parte in partes:
+                datos = parte.read_bytes()
+                inicio = 0
+                if datos[:3] == b"ID3":
+                    inicio = 10 + ((datos[6] & 127) << 21 | (datos[7] & 127) << 14 | (datos[8] & 127) << 7 | (datos[9] & 127))
+                salida.write(datos[inicio:])
+        os.replace(temporal, destino)
+        return destino
+
     def audio(self, libro_id: str, n: int) -> Path:
         return self.biblioteca / libro_id / "audio" / f"{n:03d}.mp3"
 

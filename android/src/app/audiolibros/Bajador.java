@@ -95,7 +95,7 @@ final class Bajador {
         try {
             libro = Red.get(compu + "/api/libros/" + id);
         } catch (Red.ErrorCompu e) {
-            if (e.codigo == 404) { Datos.pendientes(c, id, new TreeSet<Integer>()); return; }
+            if (e.codigo == 404) { Datos.pendientes(c, id, new TreeSet<Integer>()); Datos.entero(c, id, false); return; }
             throw e;
         }
         Datos.libro(c, id, libro);
@@ -103,6 +103,7 @@ final class Bajador {
         TreeSet<Integer> pend = Datos.pendientes(c, id);
         TreeSet<Integer> locales = Datos.locales(c, id);
         List<Integer> reencolar = new ArrayList<>();
+        if (Datos.entero(c, id)) revisarEntero(c, compu, id, libro, reencolar);
         for (Integer n : new TreeSet<>(pend)) {
             JSONObject cap = caps.optJSONObject(n - 1);
             if (cap == null || locales.contains(n)) { pend.remove(n); continue; }
@@ -137,7 +138,6 @@ final class Bajador {
                 if (p != porcentaje) { porcentaje = p; avisar(); }
             });
             MediaScannerConnection.scanFile(c, new String[]{destino.getAbsolutePath()}, new String[]{"audio/mpeg"}, null);
-            bajarSincro(c, compu, id, n);
             bajando = null;
             TreeSet<Integer> ahora = Datos.pendientes(c, id);
             ahora.remove(n);
@@ -146,12 +146,40 @@ final class Bajador {
         }
     }
 
-    /** Lo que necesita el lector para mostrar la página que suena. Si falla, el audio igual sirve. */
-    static void bajarSincro(Context c, String compu, String id, int n) {
-        try {
-            Red.bajar(compu + "/api/libros/" + id + "/capitulo/" + n, Datos.sincro(c, id, n), null);
-        } catch (Exception ignored) {
+    /** El libro entero: se baja de una vez cuando la compu terminó todos los capítulos. */
+    private static void revisarEntero(Context c, String compu, String id, JSONObject libro, List<Integer> reencolar)
+            throws java.io.IOException {
+        JSONArray caps = libro.optJSONArray("capitulos");
+        for (int i = 0; i < caps.length(); i++) {
+            JSONObject cap = caps.optJSONObject(i);
+            String estado = cap.optString("estado");
+            if ("sin_convertir".equals(estado)) reencolar.add(cap.optInt("n")); // la compu se reinició
+            if ("error".equals(estado)) {
+                mensaje = "No se pudo convertir «" + cap.optString("titulo") + "»: " + cap.optString("mensaje");
+                Datos.entero(c, id, false);
+                return;
+            }
         }
+        if (!libro.optBoolean("entero_listo")) return;
+        long bytes = libro.optLong("entero_bytes");
+        long libre = Datos.espacioLibre();
+        if (libre >= 0 && bytes > libre - Datos.MARGEN) {
+            mensaje = "No queda espacio en el Aura para el libro entero (" + Ui.tamano(bytes) + ").";
+            Datos.entero(c, id, false);
+            return;
+        }
+        File destino = Datos.audioEntero(c, id);
+        bajando = id + ":entero";
+        porcentaje = 0;
+        avisar();
+        Red.bajar(compu + "/api/libros/" + id + "/entero", destino, (hecho, total) -> {
+            int p = total > 0 ? (int) (hecho * 100 / total) : 0;
+            if (p != porcentaje) { porcentaje = p; avisar(); }
+        });
+        MediaScannerConnection.scanFile(c, new String[]{destino.getAbsolutePath()}, new String[]{"audio/mpeg"}, null);
+        bajando = null;
+        Datos.entero(c, id, false);
+        avisar();
     }
 
     static JSONObject pedido(List<Integer> capitulos) {

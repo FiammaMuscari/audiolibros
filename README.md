@@ -7,7 +7,7 @@ Dos apps que se encuentran solas por el Wi-Fi de casa:
   escucharlo; sin placa usa el procesador.
 - **Audiolibros para el Noax (o cualquier Android 5+):** lista los libros EPUB/PDF del dispositivo,
   deja elegir cuánto generar según el espacio libre y baja los MP3 a `Música/Audiolibros/<libro>/`.
-  También muestra la página del PDF (o el párrafo del EPUB) que está sonando.
+  Detecta si el libro está en inglés o en español y usa la voz de Kokoro de ese idioma.
 
 Todo es gratis y corre en tu compu: nada se sube a internet.
 
@@ -27,10 +27,10 @@ baja desde el navegador del Noax en `http://IP-DE-LA-COMPU:8765` (la ventana de 
 
 1. En la PC, la app queda abierta (o escondida: arranca con Windows; abrirla muestra la ventana).
 2. En el Noax, abre Audiolibros y toca un libro. La primera vez se envía a la compu.
-3. Elige: una parte ("desde el capítulo X, N capítulos"), el libro completo o capítulos sueltos;
-   y si quieres, "Traducir al español". Antes de empezar muestra cuánto ocupa y si alcanza el espacio.
-4. Los capítulos bajan solos mientras la app está abierta. Escúchalos con la app de música o con
-   "Leer y escuchar", que pasa las páginas al ritmo del audio.
+3. Toca el ícono de descarga al lado de un capítulo, o "Bajar el libro entero" para un solo archivo
+   con todo. Antes revisa si alcanza el espacio. Un libro en inglés puede, si quieres, traducirse.
+4. La compu genera el audio y el Noax lo baja solo mientras la app está abierta. Se escucha con la
+   app de música.
 
 ## Para desarrollar
 

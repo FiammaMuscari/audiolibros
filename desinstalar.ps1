@@ -1,9 +1,11 @@
 ﻿# Desinstala Audiolibros (lo llama Configuración > Aplicaciones). Deja los audios que ya están en el Noax.
+# -Silencioso: sin preguntar ni avisar (para actualizar desde un script).
+param([switch]$Silencioso)
 Add-Type -AssemblyName System.Windows.Forms
 $destino = Join-Path $env:LOCALAPPDATA 'Programs\Audiolibros'
-$r = [System.Windows.Forms.MessageBox]::Show(
+$r = if ($Silencioso) { 'Yes' } else { [System.Windows.Forms.MessageBox]::Show(
     "¿Desinstalar Audiolibros?`n`nSe borran la app, la voz, el traductor y los audios generados en esta compu. Lo que ya está en el Noax se queda.",
-    'Audiolibros', 'YesNo', 'Question')
+    'Audiolibros', 'YesNo', 'Question') }
 if ($r -ne 'Yes') { exit }
 
 # Cerrar la app si está abierta
@@ -23,4 +25,4 @@ if (Get-NetFirewallRule -DisplayName 'Audiolibros*' -ErrorAction SilentlyContinu
 
 Set-Location $env:TEMP
 Remove-Item $destino -Recurse -Force -ErrorAction SilentlyContinue
-[System.Windows.Forms.MessageBox]::Show('Audiolibros se desinstaló.', 'Audiolibros', 'OK', 'Information') | Out-Null
+if (-not $Silencioso) { [System.Windows.Forms.MessageBox]::Show('Audiolibros se desinstaló.', 'Audiolibros', 'OK', 'Information') | Out-Null }

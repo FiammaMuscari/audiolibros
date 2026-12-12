@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="app.audiolibros"
-    android:versionCode="1"
-    android:versionName="1.0">
+    android:versionCode="2"
+    android:versionName="1.1">
 
     <!-- targetSdk 28: deja leer los libros de /Books con el permiso de almacenamiento común. -->
     <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="28" />
@@ -29,9 +29,6 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-
-        <activity android:name=".Lector"
-            android:configChanges="orientation|screenSize|keyboardHidden" />
 
         <activity android:name=".Libro"
             android:configChanges="orientation|screenSize|keyboardHidden"

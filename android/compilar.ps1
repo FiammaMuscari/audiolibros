@@ -16,16 +16,16 @@ $androidJar = Join-Path $sdk 'platforms\android-28\android.jar'
 $aqui = $PSScriptRoot
 $obra = Join-Path $aqui 'obra'
 if (Test-Path $obra) { Remove-Item -Recurse -Force $obra }
-New-Item -ItemType Directory -Force "$obra\clases", "$obra\dex", "$obra\res" | Out-Null
+New-Item -ItemType Directory -Force "$obra\clases", "$obra\dex", "$obra\res", "$obra\gen" | Out-Null
 
 Write-Host '1/5 Recursos'
 & "$bt\aapt2.exe" compile --dir "$aqui\res" -o "$obra\res\recursos.zip"
 if ($LASTEXITCODE) { throw 'aapt2 compile fallo' }
-& "$bt\aapt2.exe" link -o "$obra\base.apk" -I $androidJar --manifest "$aqui\AndroidManifest.xml" "$obra\res\recursos.zip"
+& "$bt\aapt2.exe" link -o "$obra\base.apk" -I $androidJar --manifest "$aqui\AndroidManifest.xml" --java "$obra\gen" "$obra\res\recursos.zip"
 if ($LASTEXITCODE) { throw 'aapt2 link fallo' }
 
 Write-Host '2/5 Java'
-$fuentes = Get-ChildItem "$aqui\src" -Recurse -Filter *.java | ForEach-Object { $_.FullName }
+$fuentes = Get-ChildItem "$aqui\src", "$obra\gen" -Recurse -Filter *.java | ForEach-Object { $_.FullName }
 & javac -encoding UTF-8 --release 8 -nowarn -classpath $androidJar -d "$obra\clases" @fuentes
 if ($LASTEXITCODE) { throw 'javac fallo' }
 

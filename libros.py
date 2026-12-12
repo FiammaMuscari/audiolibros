@@ -22,20 +22,30 @@ def limpiar(texto: str) -> str:
     return "\n\n".join(p for p in parrafos if p)
 
 
+def puntaje_idioma(texto: str) -> tuple[int, int]:
+    """Cuántas palabras comunes del español y del inglés hay en una muestra del texto."""
+    muestra = " ".join([texto[:15000], texto[len(texto) // 2:len(texto) // 2 + 15000]]).lower()
+    palabras = re.findall(r"[a-záéíóúñü]+", muestra)
+    es = sum(p in {"el", "la", "de", "que", "y", "los", "las", "una", "por", "con", "para", "del",
+                   "se", "es", "en", "un", "su", "al", "como", "más", "pero", "sus"} for p in palabras)
+    en = sum(p in {"the", "and", "of", "to", "is", "was", "that", "with", "for", "his", "her", "you",
+                   "it", "in", "are", "this", "be", "which", "by", "as", "on", "from"} for p in palabras)
+    return es, en
+
+
 def detectar_idioma(texto: str) -> str:
-    muestra = texto[:20000].lower()
-    palabras = re.findall(r"[a-záéíóúñ]+", muestra)
-    es = sum(p in {"el", "la", "de", "que", "y", "los", "las", "una", "por", "con", "para", "del"} for p in palabras)
-    en = sum(p in {"the", "and", "of", "to", "is", "was", "that", "with", "for", "his", "her", "you"} for p in palabras)
+    es, en = puntaje_idioma(texto)
     return "es" if es >= en else "en"
 
 
 def _idioma(valor: str | None, texto: str) -> str:
-    if valor:
-        codigo = valor.lower()[:2]
-        if codigo in ("es", "en"):
-            return codigo
-    return detectar_idioma(texto)
+    """Manda el texto (los metadatos suelen estar mal); los metadatos solo desempatan."""
+    es, en = puntaje_idioma(texto)
+    if es + en >= 30 and max(es, en) >= 1.5 * min(es, en):
+        return "es" if es > en else "en"
+    if valor and valor.lower()[:2] in ("es", "en"):
+        return valor.lower()[:2]
+    return "es" if es >= en else "en"
 
 
 def leer_epub(ruta: Path) -> dict:

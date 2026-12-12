@@ -5,19 +5,13 @@ import android.app.AlertDialog;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.text.Editable;
-import android.text.InputType;
-import android.text.TextWatcher;
-import android.view.Gravity;
 import android.view.View;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.CheckBox;
-import android.widget.EditText;
+import android.widget.ImageButton;
 import android.widget.LinearLayout;
-import android.widget.RadioButton;
-import android.widget.RadioGroup;
 import android.widget.ScrollView;
 import android.widget.Spinner;
 import android.widget.TextView;
@@ -27,33 +21,30 @@ import org.json.JSONObject;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.TreeSet;
 
-/** Un libro: elegir cuánto convertir, mandarlo a la compu y bajar los capítulos al Aura. */
+/**
+ * Un libro: la compu genera el audio y el Aura lo baja, por capítulo (ícono al lado de cada uno)
+ * o el libro entero en un solo archivo.
+ */
 public class Libro extends Activity implements Bajador.Oyente {
-    private static final int PARTE = 1, TODO = 2, ELEGIR = 3;
-
     private File archivo;
     private String id;
     private JSONObject libro;
     private JSONArray voces;
-    private final TreeSet<Integer> elegidos = new TreeSet<>();
     private final Handler reloj = new Handler(Looper.getMainLooper());
     private boolean visible;
 
     private LinearLayout raiz, contenido;
-    private TextView estado;
-    // vistas del libro ya cargado
-    private RadioGroup modos;
-    private EditText desde, cuantos;
-    private TextView calculo, libre;
-    private Button generar, detener;
+    private TextView estado, libre, enteroDetalle;
+    private Button enteroBoton, detener;
     private CheckBox traducir;
     private Spinner voz;
     private final List<TextView> detalles = new ArrayList<>();
-    private final List<CheckBox> casillas = new ArrayList<>();
-    private boolean pintando;
+    private final List<ImageButton> iconos = new ArrayList<>();
+    private final List<Integer> iconoActual = new ArrayList<>();
 
     @Override
     protected void onCreate(Bundle b) {
@@ -111,7 +102,7 @@ public class Libro extends Activity implements Bajador.Oyente {
                 if (compu == null) {
                     mostrarEstado("Buscando la compu en el Wi-Fi…");
                     compu = Red.buscarCompu(this);
-                    if (compu == null) throw new java.io.IOException("No encuentro la compu. Revisa que esté prendida y en el mismo Wi-Fi.");
+                    if (compu == null) throw new java.io.IOException("No encuentro la compu. Revisa que esté prendida, con la app Audiolibros abierta y en el mismo Wi-Fi.");
                     Datos.servidor(this, compu);
                 }
                 JSONObject l;
@@ -148,147 +139,83 @@ public class Libro extends Activity implements Bajador.Oyente {
     // ---------- pantalla ----------
     private JSONArray caps() { return libro.optJSONArray("capitulos"); }
 
+    private boolean ingles() { return "en".equals(libro.optString("idioma")); }
+
     private void pintar() {
-        pintando = true;
         contenido.removeAllViews();
         detalles.clear();
-        casillas.clear();
+        iconos.clear();
+        iconoActual.clear();
         String autor = libro.optString("autor");
         int total = caps().length();
         contenido.addView(Ui.gris(this, (autor.isEmpty() ? "" : autor + " · ") + total + " capítulos · "
-                + ("en".equals(libro.optString("idioma")) ? "en inglés" : "en español")));
+                + (ingles() ? "en inglés" : "en español")));
+        libre = Ui.gris(this, "");
+        contenido.addView(libre);
 
-        // --- generar ---
-        LinearLayout caja = Ui.caja(this);
-        caja.addView(Ui.texto(this, "Generar audiolibro", 19, true));
-        libre = Ui.texto(this, "", 16, false);
-        caja.addView(libre, Ui.ancho(this, 6));
-
-        modos = new RadioGroup(this);
-        RadioButton parte = radio("", PARTE);
-        modos.addView(parte);
-        LinearLayout filaParte = Ui.fila(this);
-        filaParte.setPadding(Ui.dp(this, 32), 0, 0, 0);
-        filaParte.addView(Ui.texto(this, "Desde el ", 17, false));
-        desde = numero(siguienteSugerido());
-        filaParte.addView(desde);
-        filaParte.addView(Ui.texto(this, ", ", 17, false));
-        cuantos = numero(Datos.p(this).getInt("cuantos", 3));
-        filaParte.addView(cuantos);
-        filaParte.addView(Ui.texto(this, " capítulos", 17, false));
-        modos.addView(filaParte);
-        modos.addView(radio("El libro completo", TODO));
-        modos.addView(radio("Elegir capítulos de la lista", ELEGIR));
-        modos.check(PARTE);
-        modos.setOnCheckedChangeListener((g, idModo) -> { pintarCasillas(); calcular(); });
-        caja.addView(modos, Ui.ancho(this, 6));
-        parte.setText("Una parte:");
-
-        if ("en".equals(libro.optString("idioma"))) {
+        // --- idioma y voz ---
+        LinearLayout opciones = Ui.caja(this);
+        if (ingles()) {
             traducir = new CheckBox(this);
-            traducir.setText("Traducir al español");
+            traducir.setText("Traducir al español (si no, se lee en inglés)");
             traducir.setTextSize(17);
             traducir.setTextColor(Ui.NEGRO);
             traducir.setChecked(libro.optBoolean("traducir"));
             traducir.setOnCheckedChangeListener((v, si) -> cambiarTraduccion(si));
-            caja.addView(traducir, Ui.ancho(this, 8));
+            opciones.addView(traducir);
         }
         if (voces != null) {
-            caja.addView(Ui.gris(this, "Voz"), Ui.ancho(this, 8));
+            opciones.addView(Ui.gris(this, "Voz"), Ui.ancho(this, 6));
             voz = new Spinner(this);
-            caja.addView(voz);
+            opciones.addView(voz);
             pintarVoces();
         }
+        contenido.addView(opciones, Ui.ancho(this, 10));
 
-        calculo = Ui.texto(this, "", 16, false);
-        caja.addView(calculo, Ui.ancho(this, 10));
-        generar = Ui.principal(this, "Generar y bajar al Aura", v -> generar(null));
-        caja.addView(generar, Ui.ancho(this, 8));
+        // --- libro entero ---
+        LinearLayout caja = Ui.caja(this);
+        caja.addView(Ui.texto(this, "Libro entero en un archivo", 19, true));
+        enteroDetalle = Ui.texto(this, "", 16, false);
+        caja.addView(enteroDetalle, Ui.ancho(this, 4));
+        enteroBoton = Ui.principal(this, "Bajar el libro entero", v -> pedirEntero());
+        caja.addView(enteroBoton, Ui.ancho(this, 8));
         detener = Ui.boton(this, "Detener la conversión", v -> detener());
         caja.addView(detener, Ui.ancho(this, 8));
         contenido.addView(caja, Ui.ancho(this, 10));
 
-        // --- leer y escuchar ---
-        if (!Datos.locales(this, id).isEmpty()) {
-            int[] pos = Datos.posicion(this, id);
-            int desde = pos != null && Datos.audioExistente(this, id, pos[0]) != null ? pos[0] : Datos.locales(this, id).first();
-            contenido.addView(Ui.principal(this, (pos != null ? "Seguir leyendo y escuchando" : "Leer y escuchar") + " (capítulo " + desde + ")",
-                    v -> abrirLector(desde, true)), Ui.ancho(this, 12));
-        }
-
         // --- capítulos ---
-        contenido.addView(Ui.texto(this, "Capítulos", 19, true), Ui.ancho(this, 16));
-        contenido.addView(Ui.gris(this, "Toca un capítulo que ya está en el Aura para leerlo mientras lo escuchas."));
+        contenido.addView(Ui.texto(this, "Por capítulo", 19, true), Ui.ancho(this, 16));
+        contenido.addView(Ui.gris(this, "Toca el ícono para generar y bajar ese capítulo. Se guardan en Música › Audiolibros."));
         for (int i = 0; i < total; i++) {
             JSONObject c = caps().optJSONObject(i);
             final int n = c.optInt("n");
             LinearLayout fila = Ui.fila(this);
-            CheckBox casilla = new CheckBox(this);
-            casilla.setChecked(elegidos.contains(n));
-            casilla.setOnCheckedChangeListener((v, si) -> { if (si) elegidos.add(n); else elegidos.remove(n); calcular(); });
-            casillas.add(casilla);
-            fila.addView(casilla);
             LinearLayout textos = Ui.columna(this);
             textos.addView(Ui.texto(this, n + ". " + c.optString("titulo"), 16, false));
             TextView d = Ui.gris(this, "");
             detalles.add(d);
             textos.addView(d);
             fila.addView(textos, Ui.peso(this, 1, 0));
-            fila.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 8));
-            fila.setOnClickListener(v -> {
-                if (modos.getCheckedRadioButtonId() == ELEGIR) casilla.toggle();
-                else if (Datos.audioExistente(this, id, n) != null) abrirLector(n, true);
-            });
+            ImageButton icono = new ImageButton(this);
+            icono.setBackgroundColor(Ui.BLANCO);
+            icono.setImageResource(R.drawable.bajar);
+            icono.setContentDescription("Bajar el capítulo " + n);
+            icono.setMinimumWidth(Ui.dp(this, 56));
+            icono.setMinimumHeight(Ui.dp(this, 56));
+            icono.setOnClickListener(v -> tocarCapitulo(n));
+            iconos.add(icono);
+            iconoActual.add(R.drawable.bajar);
+            fila.addView(icono);
+            fila.setPadding(0, Ui.dp(this, 6), 0, Ui.dp(this, 6));
             contenido.addView(Ui.linea(this));
             contenido.addView(fila);
         }
-
         contenido.addView(Ui.boton(this, "Borrar del Aura los audios de este libro", v -> borrarLocales()), Ui.ancho(this, 20));
-        pintarCasillas();
-        pintando = false;
         refrescarEstados();
     }
 
-    private RadioButton radio(String texto, int idModo) {
-        RadioButton r = new RadioButton(this);
-        r.setId(idModo);
-        r.setText(texto);
-        r.setTextSize(17);
-        r.setTextColor(Ui.NEGRO);
-        r.setMinHeight(Ui.dp(this, 48));
-        return r;
-    }
-
-    private EditText numero(int valor) {
-        EditText e = new EditText(this);
-        e.setInputType(InputType.TYPE_CLASS_NUMBER);
-        e.setText(String.valueOf(valor));
-        e.setTextSize(17);
-        e.setTextColor(Ui.NEGRO);
-        e.setGravity(Gravity.CENTER);
-        e.setMinWidth(Ui.dp(this, 64));
-        e.setSelectAllOnFocus(true);
-        e.addTextChangedListener(new TextWatcher() {
-            public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
-            public void onTextChanged(CharSequence s, int a, int b, int c) {}
-            public void afterTextChanged(Editable s) {
-                if (modos != null && modos.getCheckedRadioButtonId() != PARTE) modos.check(PARTE);
-                calcular();
-            }
-        });
-        return e;
-    }
-
-    private void pintarCasillas() {
-        boolean elegir = modos.getCheckedRadioButtonId() == ELEGIR;
-        TreeSet<Integer> locales = Datos.locales(this, id);
-        for (int i = 0; i < casillas.size(); i++) {
-            casillas.get(i).setVisibility(elegir && !locales.contains(i + 1) ? View.VISIBLE : View.GONE);
-        }
-    }
-
     private void pintarVoces() {
-        boolean espanol = "es".equals(libro.optString("idioma")) || libro.optBoolean("traducir");
+        boolean espanol = !ingles() || libro.optBoolean("traducir");
         List<String> nombres = new ArrayList<>();
         final List<String> ids = new ArrayList<>();
         int actual = 0;
@@ -301,29 +228,19 @@ public class Libro extends Activity implements Bajador.Oyente {
         }
         ArrayAdapter<String> a = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, nombres);
         a.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        voz.setOnItemSelectedListener(null);
         voz.setAdapter(a);
         voz.setSelection(actual, false);
         voz.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             public void onItemSelected(AdapterView<?> p, View v, int pos, long x) {
                 if (ids.get(pos).equals(libro.optString("voz"))) return;
-                enviar("PUT", "/voz", objeto("voz", ids.get(pos)), "Voz cambiada. Se usa en los capítulos que falta generar.");
+                enviar("PUT", "/voz", objeto("voz", ids.get(pos)), "Voz cambiada. Se usa en lo que falta generar.");
             }
             public void onNothingSelected(AdapterView<?> p) {}
         });
     }
 
-    // ---------- cálculo de tamaño y espacio ----------
-    private int siguienteSugerido() {
-        int mayor = 0;
-        for (int n : Datos.locales(this, id)) mayor = Math.max(mayor, n);
-        for (int n : Datos.pendientes(this, id)) mayor = Math.max(mayor, n);
-        return Math.min(mayor + 1, Math.max(1, caps().length()));
-    }
-
-    private static int entero(EditText e, int porDefecto) {
-        try { return Integer.parseInt(e.getText().toString().trim()); } catch (Exception x) { return porDefecto; }
-    }
-
+    // ---------- tamaños ----------
     private long bytesCap(JSONObject c) {
         if ("listo".equals(c.optString("estado"))) return c.optLong("bytes");
         long b = c.optLong("bytes_estimados");
@@ -336,89 +253,56 @@ public class Libro extends Activity implements Bajador.Oyente {
         return libro.optBoolean("traducir") ? s * 1.15 : s;
     }
 
-    private List<JSONObject> seleccion() {
-        TreeSet<Integer> locales = Datos.locales(this, id);
-        TreeSet<Integer> pend = Datos.pendientes(this, id);
-        List<JSONObject> sel = new ArrayList<>();
-        int modo = modos.getCheckedRadioButtonId();
-        int d = entero(desde, 1), k = Math.max(1, entero(cuantos, 1));
-        for (int i = 0; i < caps().length(); i++) {
-            JSONObject c = caps().optJSONObject(i);
-            int n = c.optInt("n");
-            if (locales.contains(n) || pend.contains(n)) continue;
-            if (modo == TODO || (modo == ELEGIR && elegidos.contains(n)) || (modo == PARTE && n >= d && n < d + k)) sel.add(c);
-        }
-        return sel;
+    private long bytesEntero() {
+        long b = 0;
+        for (int i = 0; i < caps().length(); i++) b += bytesCap(caps().optJSONObject(i));
+        return b;
     }
 
-    private void calcular() {
-        if (calculo == null || pintando) return;
-        long espacioLibre = Datos.espacioLibre();
-        libre.setText(espacioLibre >= 0 ? "Espacio libre en el Aura: " + Ui.tamano(espacioLibre) : "");
-        List<JSONObject> sel = seleccion();
-        long bytes = 0;
-        double seg = 0;
-        for (JSONObject c : sel) { bytes += bytesCap(c); seg += segCap(c); }
-        if (sel.isEmpty()) {
-            calculo.setText(modos.getCheckedRadioButtonId() == ELEGIR
-                    ? "Marca en la lista los capítulos que quieres."
-                    : "Esos capítulos ya están en el Aura o en camino.");
-            generar.setEnabled(false);
-            generar.setText("Generar y bajar al Aura");
-            return;
-        }
-        long disponible = espacioLibre < 0 ? Long.MAX_VALUE : espacioLibre - Datos.MARGEN;
-        String texto = sel.size() + (sel.size() == 1 ? " capítulo" : " capítulos") + " · " + Ui.duracion(seg)
-                + " de audio · unos " + Ui.tamano(bytes) + ".";
-        if (bytes <= disponible) {
-            calculo.setText(texto + (espacioLibre >= 0 ? " Después quedarán " + Ui.tamano(espacioLibre - bytes) + " libres." : ""));
-            generar.setEnabled(true);
-            generar.setText("Generar y bajar al Aura");
-            generar.setOnClickListener(v -> generar(sel));
-            return;
-        }
-        int caben = 0;
-        long suma = 0;
-        for (JSONObject c : sel) { if (suma + bytesCap(c) > disponible) break; suma += bytesCap(c); caben++; }
-        calculo.setText(texto + " No alcanza el espacio: se pueden usar " + Ui.tamano(Math.max(0, disponible))
-                + " (se dejan " + Ui.tamano(Datos.MARGEN) + " libres para el Aura)."
-                + (caben == 0 ? " Borra audios que ya escuchaste para hacer lugar." : ""));
-        final List<JSONObject> primeros = sel.subList(0, caben);
-        generar.setEnabled(caben > 0);
-        generar.setText(caben > 0 ? "Generar solo " + (caben == 1 ? "1 capítulo, que cabe" : "los " + caben + " que caben") : "No alcanza el espacio");
-        generar.setOnClickListener(v -> generar(new ArrayList<>(primeros)));
+    /** null si hay lugar; si no, el aviso para mostrar. */
+    private String faltaEspacio(long bytes) {
+        long l = Datos.espacioLibre();
+        if (l < 0 || bytes <= l - Datos.MARGEN) return null;
+        return "No alcanza el espacio: hacen falta unos " + Ui.tamano(bytes) + " y quedan " + Ui.tamano(Math.max(0, l - Datos.MARGEN))
+                + " (se dejan " + Ui.tamano(Datos.MARGEN) + " libres). Borra audios que ya escuchaste.";
     }
 
     // ---------- acciones ----------
-    private void abrirLector(int numero, boolean reproducir) {
-        android.content.Intent i = new android.content.Intent(this, Lector.class);
-        i.putExtra("id", id);
-        i.putExtra("n", numero);
-        i.putExtra("reproducir", reproducir);
-        // Si falta el archivo de páginas (por ejemplo, audios de antes), se pide a la compu.
-        if (!Datos.sincro(this, id, numero).exists() && Datos.servidor(this) != null) {
-            String compu = Datos.servidor(this);
-            new Thread(() -> { Bajador.bajarSincro(this, compu, id, numero); runOnUiThread(() -> startActivity(i)); }).start();
-        } else {
-            startActivity(i);
-        }
+    private void tocarCapitulo(int n) {
+        if (Datos.audioExistente(this, id, n) != null) { borrarCapitulo(n); return; }
+        if (Datos.pendientes(this, id).contains(n)) { mostrarEstado("Ese capítulo ya está pedido: baja solo cuando la compu lo termine."); return; }
+        JSONObject c = caps().optJSONObject(n - 1);
+        String aviso = faltaEspacio(bytesCap(c));
+        if (aviso != null) { mostrarEstado(aviso); return; }
+        TreeSet<Integer> pend = Datos.pendientes(this, id);
+        pend.add(n);
+        Datos.pendientes(this, id, pend);
+        refrescarEstados();
+        if ("listo".equals(c.optString("estado"))) { Bajador.despertar(this); return; }
+        convertir(Collections.singletonList(n), "La compu está generando el capítulo " + n + ". Baja solo cuando termine.");
     }
 
-    private void generar(List<JSONObject> sel) {
-        if (sel == null) sel = seleccion();
-        if (sel.isEmpty()) return;
-        List<Integer> numeros = new ArrayList<>();
-        for (JSONObject c : sel) numeros.add(c.optInt("n"));
-        Datos.p(this).edit().putInt("cuantos", Math.max(1, entero(cuantos, 3))).apply();
-        TreeSet<Integer> pend = Datos.pendientes(this, id);
-        pend.addAll(numeros);
-        Datos.pendientes(this, id, pend);
-        generar.setEnabled(false);
+    private void pedirEntero() {
+        if (Datos.audioEntero(this, id).exists()) { mostrarEstado("El libro entero ya está en el Aura."); return; }
+        String aviso = faltaEspacio(bytesEntero());
+        if (aviso != null) { mostrarEstado(aviso); return; }
+        List<Integer> faltan = new ArrayList<>();
+        for (int i = 0; i < caps().length(); i++) {
+            JSONObject c = caps().optJSONObject(i);
+            if (!"listo".equals(c.optString("estado"))) faltan.add(c.optInt("n"));
+        }
+        Datos.entero(this, id, true);
+        refrescarEstados();
+        if (faltan.isEmpty()) { Bajador.despertar(this); return; }
+        convertir(faltan, "La compu está generando los " + faltan.size() + " capítulos que faltan. "
+                + "Cuando termine, el libro entero baja solo como un archivo.");
+    }
+
+    private void convertir(List<Integer> numeros, String ok) {
         new Thread(() -> {
             try {
-                JSONObject l = Red.enviar(Datos.servidor(this) + "/api/libros/" + id + "/convertir", "POST", Bajador.pedido(numeros));
-                actualizar(l);
-                mostrarEstado("La compu está generando el audio. Los capítulos bajan solos a Música › Audiolibros mientras la app está abierta.");
+                actualizar(Red.enviar(Datos.servidor(this) + "/api/libros/" + id + "/convertir", "POST", Bajador.pedido(numeros)));
+                mostrarEstado(ok);
             } catch (Exception e) {
                 mostrarEstado(e.getMessage() != null ? e.getMessage() : "No se pudo hablar con la compu.");
             }
@@ -433,19 +317,19 @@ public class Libro extends Activity implements Bajador.Oyente {
             if (!"listo".equals(c.optString("estado"))) pend.remove(c.optInt("n"));
         }
         Datos.pendientes(this, id, pend);
+        Datos.entero(this, id, false);
         enviar("POST", "/cancelar", new JSONObject(), "Conversión detenida.");
     }
 
     private void cambiarTraduccion(boolean si) {
         enviar("PUT", "/traducir", objeto("traducir", si),
-                si ? "Los capítulos que falta generar saldrán en español." : "Los capítulos que falta generar saldrán en inglés.");
+                si ? "Lo que falta generar saldrá en español." : "Lo que falta generar se leerá en inglés.");
     }
 
     private void enviar(String metodo, String ruta, JSONObject cuerpo, String ok) {
         new Thread(() -> {
             try {
-                JSONObject l = Red.enviar(Datos.servidor(this) + "/api/libros/" + id + ruta, metodo, cuerpo);
-                actualizar(l);
+                actualizar(Red.enviar(Datos.servidor(this) + "/api/libros/" + id + ruta, metodo, cuerpo));
                 runOnUiThread(() -> { if (voz != null && voces != null) pintarVoces(); });
                 mostrarEstado(ok);
             } catch (Exception e) {
@@ -458,20 +342,32 @@ public class Libro extends Activity implements Bajador.Oyente {
         try { return new JSONObject().put(clave, valor); } catch (org.json.JSONException e) { throw new RuntimeException(e); }
     }
 
+    private void borrar(File f) {
+        if (f != null && f.delete()) {
+            android.media.MediaScannerConnection.scanFile(this, new String[]{f.getAbsolutePath()}, null, null);
+        }
+    }
+
+    private void borrarCapitulo(int n) {
+        new AlertDialog.Builder(this)
+                .setMessage("¿Borrar del Aura el capítulo " + n + "? En la compu sigue guardado y se puede volver a bajar.")
+                .setPositiveButton("Borrar", (d, w) -> { borrar(Datos.audioExistente(this, id, n)); refrescarEstados(); })
+                .setNegativeButton("Cancelar", null)
+                .show();
+    }
+
     private void borrarLocales() {
         TreeSet<Integer> locales = Datos.locales(this, id);
-        if (locales.isEmpty()) { mostrarEstado("No hay audios de este libro en el Aura."); return; }
+        File entero = Datos.audioEntero(this, id);
+        if (locales.isEmpty() && !entero.exists()) { mostrarEstado("No hay audios de este libro en el Aura."); return; }
         new AlertDialog.Builder(this)
-                .setMessage("¿Borrar del Aura los " + locales.size() + " capítulos de este libro? En la compu siguen guardados y se pueden volver a bajar.")
+                .setMessage("¿Borrar del Aura los audios de este libro? En la compu siguen guardados y se pueden volver a bajar.")
                 .setPositiveButton("Borrar", (d, w) -> {
-                    for (int n : locales) {
-                        File f = Datos.audioExistente(this, id, n);
-                        if (f != null && f.delete()) {
-                            android.media.MediaScannerConnection.scanFile(this, new String[]{f.getAbsolutePath()}, null, null);
-                        }
-                    }
+                    for (int n : locales) borrar(Datos.audioExistente(this, id, n));
+                    borrar(entero);
                     Datos.pendientes(this, id, new TreeSet<Integer>());
-                    pintar();
+                    Datos.entero(this, id, false);
+                    refrescarEstados();
                 })
                 .setNegativeButton("Cancelar", null)
                 .show();
@@ -489,16 +385,15 @@ public class Libro extends Activity implements Bajador.Oyente {
         @Override
         public void run() {
             if (!visible) return;
-            if (libro != null && id != null && Datos.servidor(this_()) != null && (trabajando() || !Datos.pendientes(this_(), id).isEmpty())) {
+            if (libro != null && id != null && Datos.servidor(Libro.this) != null
+                    && (trabajando() || !Datos.pendientes(Libro.this, id).isEmpty() || Datos.entero(Libro.this, id))) {
                 new Thread(() -> {
-                    try { actualizar(Red.get(Datos.servidor(this_()) + "/api/libros/" + id)); } catch (Exception ignored) {}
+                    try { actualizar(Red.get(Datos.servidor(Libro.this) + "/api/libros/" + id)); } catch (Exception ignored) {}
                 }).start();
             }
             reloj.postDelayed(this, 3000);
         }
     };
-
-    private Libro this_() { return this; }
 
     private boolean trabajando() {
         JSONArray c = libro.optJSONArray("capitulos");
@@ -511,42 +406,80 @@ public class Libro extends Activity implements Bajador.Oyente {
 
     private String etiqueta(JSONObject c, TreeSet<Integer> locales, TreeSet<Integer> pend) {
         int n = c.optInt("n");
-        if (locales.contains(n)) return "En el Aura ✓";
-        if ((id + ":" + n).equals(Bajador.bajando)) return "Bajando al Aura " + Bajador.porcentaje + "%";
+        if (locales.contains(n)) return "En el Aura";
+        if ((id + ":" + n).equals(Bajador.bajando)) return "Bajando " + Bajador.porcentaje + "%";
         switch (c.optString("estado")) {
             case "convirtiendo": return "Generando en la compu " + Math.round(c.optDouble("progreso", 0) * 100) + "%";
-            case "en_cola": return "En espera";
+            case "en_cola": return "En espera en la compu";
             case "listo": return pend.contains(n) ? "Listo, por bajar" : "Listo en la compu";
             case "error": return "Error: " + c.optString("mensaje");
             default: return pend.contains(n) ? "Pedido" : "";
         }
     }
 
-    /** Cambia solo los textos que cambiaron: en tinta electrónica cada redibujo parpadea. */
+    /** Cambia solo lo que cambió: en tinta electrónica cada redibujo parpadea. */
     private void refrescarEstados() {
-        if (libro == null || detalles.isEmpty()) return;
+        if (libro == null || enteroDetalle == null) return;
         TreeSet<Integer> locales = Datos.locales(this, id);
         TreeSet<Integer> pend = Datos.pendientes(this, id);
+        long l = Datos.espacioLibre();
+        poner(libre, l >= 0 ? "Espacio libre en el Aura: " + Ui.tamano(l) : "");
+
+        double seg = 0;
+        int listos = 0;
         for (int i = 0; i < detalles.size() && i < caps().length(); i++) {
             JSONObject c = caps().optJSONObject(i);
-            boolean listo = "listo".equals(c.optString("estado")) || locales.contains(c.optInt("n"));
+            int n = c.optInt("n");
+            boolean listo = "listo".equals(c.optString("estado"));
+            if (listo) listos++;
+            seg += segCap(c);
             String et = etiqueta(c, locales, pend);
-            String t = Ui.duracion(segCap(c)) + " · " + (listo ? "" : "unos ") + Ui.tamano(bytesCap(c)) + (et.isEmpty() ? "" : " · " + et);
-            if (!t.contentEquals(detalles.get(i).getText())) detalles.get(i).setText(t);
+            poner(detalles.get(i), Ui.duracion(segCap(c)) + " · " + (listo || locales.contains(n) ? "" : "unos ")
+                    + Ui.tamano(bytesCap(c)) + (et.isEmpty() ? "" : " · " + et));
+            int ic = locales.contains(n) ? R.drawable.listo
+                    : pend.contains(n) || "convirtiendo".equals(c.optString("estado")) || "en_cola".equals(c.optString("estado"))
+                    ? R.drawable.espera : R.drawable.bajar;
+            if (iconoActual.get(i) != ic) {
+                iconoActual.set(i, ic);
+                iconos.get(i).setImageResource(ic);
+                iconos.get(i).setContentDescription(ic == R.drawable.listo ? "Capítulo " + n + " en el Aura (tocar para borrar)"
+                        : ic == R.drawable.espera ? "Capítulo " + n + " en camino" : "Bajar el capítulo " + n);
+            }
         }
-        if (detener != null) detener.setVisibility(trabajando() ? View.VISIBLE : View.GONE);
+
+        // libro entero
+        int total = caps().length();
+        String base = Ui.duracion(seg) + " de audio · unos " + Ui.tamano(bytesEntero());
+        boolean enAura = Datos.audioEntero(this, id).exists();
+        String est;
+        if (enAura) est = "Está en el Aura.";
+        else if ((id + ":entero").equals(Bajador.bajando)) est = "Bajando al Aura " + Bajador.porcentaje + "%";
+        else if (Datos.entero(this, id)) est = listos == total ? "Listo, por bajar." : "Generando en la compu: " + listos + " de " + total + " capítulos.";
+        else est = listos > 0 ? listos + " de " + total + " capítulos ya generados en la compu." : "";
+        poner(enteroDetalle, base + (est.isEmpty() ? "" : "\n" + est));
+        boolean pedido = Datos.entero(this, id);
+        enteroBoton.setEnabled(!enAura && !pedido);
+        String tb = enAura ? "Ya está en el Aura" : pedido ? "En camino…" : "Bajar el libro entero";
+        if (!tb.contentEquals(enteroBoton.getText())) enteroBoton.setText(tb);
+
+        detener.setVisibility(trabajando() ? View.VISIBLE : View.GONE);
         if (traducir != null && traducir.isChecked() != libro.optBoolean("traducir")) {
             traducir.setOnCheckedChangeListener(null); // que no vuelva a mandar el cambio a la compu
             traducir.setChecked(libro.optBoolean("traducir"));
             traducir.setOnCheckedChangeListener((v, si) -> cambiarTraduccion(si));
         }
-        pintarCasillas();
-        calcular();
+    }
+
+    private static void poner(TextView t, String s) {
+        if (t != null && !s.contentEquals(t.getText())) t.setText(s);
     }
 
     @Override
     public void cambio() {
-        if (Bajador.mensaje != null && Bajador.mensaje.startsWith("No queda espacio")) mostrarEstado(Bajador.mensaje);
+        if (Bajador.mensaje != null && (Bajador.mensaje.startsWith("No queda espacio") || Bajador.mensaje.startsWith("No se pudo"))) {
+            mostrarEstado(Bajador.mensaje);
+            Bajador.mensaje = null;
+        }
         refrescarEstados();
     }
 }

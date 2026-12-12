@@ -151,14 +151,19 @@ $trabajo = {
             $smi = & nvidia-smi 2>$null | Out-String
             if ($smi -match 'CUDA Version:\s*([0-9]+)\.([0-9]+)') { $cuda = [version]"$($Matches[1]).$($Matches[2])" }
         } catch {}
+        # onnxruntime y onnxruntime-gpu comparten carpeta: si se saca uno con el otro instalado, el que
+        # queda se rompe ("no attribute InferenceSession"). Se sacan los dos y se instala uno limpio.
+        try { Correr $py '-m pip uninstall -y onnxruntime onnxruntime-gpu' } catch {}
         if ($cuda -and $cuda -ge [version]'12.4') {
             Paso "Instalando el motor para la placa NVIDIA (CUDA $cuda)" 38
-            try { Correr $py '-m pip uninstall -y onnxruntime' } catch {}
-            Correr $py "-m pip install -r `"$destino\requirements-nvidia.txt`" --disable-pip-version-check"
+            $motor = 'requirements-nvidia.txt'
         } else {
             Paso 'Instalando el motor para el procesador' 38
-            Correr $py "-m pip install -r `"$destino\requirements-procesador.txt`" --disable-pip-version-check"
+            $motor = 'requirements-procesador.txt'
         }
+        Correr $py "-m pip install --force-reinstall --no-deps -r `"$destino\$motor`" --disable-pip-version-check"
+        Correr $py "-m pip install -r `"$destino\$motor`" --disable-pip-version-check"
+        Correr $py '-c "import onnxruntime as o; o.InferenceSession"'
 
         $modelos = Join-Path $destino 'models'
         New-Item -ItemType Directory -Force "$modelos\nllb" | Out-Null

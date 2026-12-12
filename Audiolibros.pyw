@@ -52,6 +52,21 @@ def ip_local() -> str:
         s.close()
 
 
+def red_permitida() -> bool:
+    """¿Puede el Aura conectarse? Hace falta la regla del firewall y que el Wi-Fi sea red privada."""
+    import subprocess
+
+    orden = ("$r = Get-NetFirewallRule -DisplayName 'Audiolibros (app)' -ErrorAction SilentlyContinue;"
+             "$p = Get-NetConnectionProfile | Where-Object NetworkCategory -eq 'Public';"
+             "if ($r -and -not $p) { 'si' } else { 'no' }")
+    try:
+        r = subprocess.run(["powershell", "-NoProfile", "-Command", orden], capture_output=True, text=True,
+                           creationflags=0x08000000, timeout=20)
+        return r.stdout.strip() == "si"
+    except Exception:
+        return True  # si no se puede saber, no molestar
+
+
 def arrancar_servidor():
     import uvicorn
 
@@ -89,7 +104,7 @@ class Ventana:
         self.servidor = servidor
         self.raiz = tk.Tk()
         self.raiz.title("Audiolibros para PC")
-        self.raiz.geometry("460x420")
+        self.raiz.geometry("460x500")
         self.raiz.minsize(420, 380)
         self.raiz.configure(bg="white")
         try:
@@ -115,6 +130,15 @@ class Ventana:
         self.barra.pack(fill="x", pady=(6, 10))
         tk.Label(marco, textvariable=self.aura, font=fuente, bg="white", anchor="w").pack(fill="x")
         tk.Label(marco, textvariable=self.datos, font=("Segoe UI", 10), fg="#555", bg="white", anchor="w", justify="left").pack(fill="x", pady=(4, 10))
+
+        # Aviso del paso que falta: el permiso de red (solo se ve si falta).
+        self.aviso = tk.Frame(marco, bg="white", highlightbackground="black", highlightthickness=2, padx=10, pady=8)
+        tk.Label(self.aviso, text="Falta un paso: el Aura todavía no puede conectarse a esta compu.",
+                 font=("Segoe UI", 10, "bold"), bg="white", wraplength=390, justify="left").pack(anchor="w")
+        tk.Button(self.aviso, text="Permitir que el Aura se conecte", font=fuente, command=self.permitir_red).pack(anchor="w", pady=(6, 0))
+        self.aviso_lugar = tk.Frame(marco, bg="white")
+        self.aviso_lugar.pack(fill="x")
+        self.revisar_red()
 
         self.con_windows = tk.BooleanVar(value=ACCESO_INICIO.exists())
         tk.Checkbutton(marco, text="Arrancar con Windows (sin ventana)", variable=self.con_windows, command=self.cambiar_inicio,
@@ -162,6 +186,31 @@ class Ventana:
             motor = e["dispositivo"] if e["dispositivo"] != "sin cargar" else "se elige al primer pedido"
             self.datos.set(f"Dirección de esta compu: {ip_local()}:{PUERTO}\nConvierte con: {motor}")
         self.raiz.after(1500, self.actualizar)
+
+    def revisar_red(self):
+        def revisar():
+            ok = red_permitida()
+            self.raiz.after(0, lambda: self.mostrar_aviso(not ok))
+        threading.Thread(target=revisar, daemon=True).start()
+
+    def mostrar_aviso(self, falta: bool):
+        if falta:
+            self.aviso.pack(in_=self.aviso_lugar, fill="x", pady=(0, 10))
+        else:
+            self.aviso.pack_forget()
+
+    def permitir_red(self):
+        """Pide permiso de administrador (Windows pregunta) y corre permitir-red.ps1."""
+        import subprocess
+
+        orden = (f"Start-Process powershell -Verb RunAs -Wait -WindowStyle Hidden -ArgumentList "
+                 f"'-NoProfile -ExecutionPolicy Bypass -File \"{RAIZ / 'permitir-red.ps1'}\"'")
+
+        def correr():
+            subprocess.run(["powershell", "-NoProfile", "-Command", orden], creationflags=0x08000000, check=False)
+            ok = red_permitida()
+            self.raiz.after(0, lambda: self.mostrar_aviso(not ok))
+        threading.Thread(target=correr, daemon=True).start()
 
     def cambiar_inicio(self):
         if self.con_windows.get():

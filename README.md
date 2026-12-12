@@ -15,9 +15,10 @@ Todo es gratis y corre en tu compu: nada se sube a internet.
 
 Descargas: la última versión en *Releases* de este repo (privado).
 
-**PC:** bajar `Instalar-Audiolibros.cmd` (un solo archivo) y abrirlo con doble clic: una ventana
-con botones instala todo (Python si falta, las librerías, la voz y el traductor) y crea el ícono
-Audiolibros en el escritorio. No es un .exe porque Windows bloquea los .exe sin firma digital paga.
+**PC:** en una compu que ya tenga la app, su página (`http://IP:8765`) muestra una línea para pegar
+en PowerShell en la otra compu: `irm http://IP:8765/instalar | iex`. Abre la ventana del instalador
+con el botón Instalar. Desde *Releases*: bajar `Instalar-Audiolibros.cmd`, clic derecho > Propiedades >
+Desbloquear, y doble clic. (Windows bloquea los instaladores bajados que no tienen firma digital paga.)
 
 **Noax:** bajar `Audiolibros.apk` en el dispositivo y abrirlo. Con la app de PC abierta, también se
 baja desde el navegador del Noax en `http://IP-DE-LA-COMPU:8765` (la ventana de la app muestra la IP).

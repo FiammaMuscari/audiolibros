@@ -332,11 +332,51 @@ APK = RAIZ / "android" / "Audiolibros.apk"
 ZIP_PC = RAIZ / "dist" / "Audiolibros-PC.zip"
 
 
+def origen(peticion: Request) -> str:
+    return str(peticion.base_url).rstrip("/")
+
+
 @app.get("/", response_class=HTMLResponse)
-def pagina_de_descarga():
+def pagina_de_descarga(peticion: Request):
     """Página para bajar la app desde el navegador del Aura (solo se ve desde el Wi-Fi de casa)."""
     version = time.strftime("%d/%m/%Y %H:%M", time.localtime(APK.stat().st_mtime)) if APK.exists() else "sin compilar"
-    return (RAIZ / "descarga.html").read_text("utf-8").replace("{version}", version)
+    linea = f"irm {origen(peticion)}/instalar | iex"
+    return (RAIZ / "descarga.html").read_text("utf-8").replace("{version}", version).replace("{instalar}", linea)
+
+
+# Instalar en otra compu con UNA línea de PowerShell:  irm http://IP:8765/instalar | iex
+# Lo que baja PowerShell así no lleva la marca de "descargado de internet", y el control inteligente
+# de aplicaciones de Windows no lo bloquea (sí bloquea .exe/.cmd sin firma digital paga).
+ARRANQUE = r"""$ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
+Write-Host 'Bajando Audiolibros para PC...'
+$t = Join-Path $env:TEMP 'Audiolibros-instalador'
+if (Test-Path $t) { Remove-Item $t -Recurse -Force }
+New-Item -ItemType Directory $t | Out-Null
+Invoke-WebRequest '{origen}/descargar/app.zip' -OutFile (Join-Path $t 'app.zip') -UseBasicParsing
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+[IO.Compression.ZipFile]::ExtractToDirectory((Join-Path $t 'app.zip'), $t)
+Start-Process powershell -WindowStyle Hidden -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $t 'Audiolibros\instalador.ps1'))
+Write-Host 'Listo: se abrio la ventana del instalador. Toca Instalar. Ya puedes cerrar esta ventana azul.'
+"""
+
+
+@app.get("/instalar")
+def instalar(peticion: Request):
+    from fastapi.responses import PlainTextResponse
+
+    return PlainTextResponse(ARRANQUE.replace("{origen}", origen(peticion)))
+
+
+@app.get("/descargar/app.zip")
+def descargar_app_zip():
+    """La app de Windows en zip (la usa la línea de instalación)."""
+    from paquete import zip_de_carpeta
+
+    if ZIP_PC.exists():
+        return FileResponse(ZIP_PC, media_type="application/zip", filename="Audiolibros-PC.zip")
+    destino = zip_de_carpeta(RAIZ, Path(tempfile.gettempdir()) / "Audiolibros-PC.zip")
+    return FileResponse(destino, media_type="application/zip", filename="Audiolibros-PC.zip")
 
 
 @app.get("/descargar/Audiolibros.apk")
@@ -344,21 +384,6 @@ def descargar_apk():
     if not APK.exists():
         raise HTTPException(404, "La app todavía no está compilada (android/compilar.ps1).")
     return FileResponse(APK, media_type="application/vnd.android.package-archive", filename="Audiolibros.apk")
-
-
-@app.get("/descargar/Instalar-Audiolibros.cmd")
-def descargar_pc():
-    """La app de Windows en un solo archivo, para instalarla en otra compu."""
-    import tempfile
-
-    from paquete import cmd_de_carpeta, cmd_de_zip
-
-    destino = Path(tempfile.gettempdir()) / "Instalar-Audiolibros.cmd"
-    if ZIP_PC.exists():
-        cmd_de_zip(ZIP_PC, destino)
-    else:
-        cmd_de_carpeta(RAIZ, destino)
-    return FileResponse(destino, media_type="application/octet-stream", filename="Instalar-Audiolibros.cmd")
 
 
 # La versión web anterior (para el navegador de un celular) sigue en /web/

@@ -26,8 +26,10 @@ Get-ChildItem dist -Exclude Audiolibros-PC.zip | Select-Object Name, @{n='KB'; e
 if ($Publicar) {
     $version = 'v' + (Get-Date -Format 'yyyy.MM.dd-HHmm')
     $notas = @"
-**Para la PC (Windows 10/11):** bajar ``Instalar-Audiolibros.cmd`` y abrirlo con doble clic: se abre la ventana con el botón Instalar. Es un solo archivo, no hay que descomprimir nada.
-Baja la voz de Kokoro y el traductor, y se desinstala desde Configuración > Aplicaciones.
+**Para la PC (Windows 10/11):** con la app ya instalada en una compu de la casa, en la otra abrir PowerShell
+y pegar ``irm http://IP-DE-ESA-COMPU:8765/instalar | iex``. Si no: bajar ``Instalar-Audiolibros.cmd``,
+clic derecho > Propiedades > **Desbloquear** > Aceptar, y abrirlo con doble clic (Windows bloquea los
+instaladores bajados sin firma digital paga).
 
 **Para el Noax o cualquier Android:** bajar ``Audiolibros.apk`` en el dispositivo y abrirlo.
 También se puede bajar desde la compu, con la app de Windows abierta: http://IP-DE-LA-COMPU:8765

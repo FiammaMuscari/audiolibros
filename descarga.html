@@ -14,6 +14,10 @@
     h2 { font-size: 22px; margin: 32px 0 4px; }
     ol { padding-left: 24px; }
     li { margin-bottom: 10px; }
+    pre { white-space: pre-wrap; word-break: break-all; background: #f2f2f2; border: 2px solid #000;
+          border-radius: 8px; padding: 12px; font-size: 17px; margin: 8px 0; }
+    #copiar { font: inherit; font-size: 18px; padding: 10px 18px; border: 2px solid #000; border-radius: 8px;
+              background: #fff; cursor: pointer; }
     .chico { font-size: 16px; color: #444; }
   </style>
 </head>
@@ -29,12 +33,32 @@
     <li>Si pide permiso para <b>instalar apps desconocidas</b>, actívalo para el navegador y vuelve.</li>
     <li>Abre <b>Audiolibros</b> y dale permiso para usar los archivos.</li>
   </ol>
-  <h2>¿Otra compu?</h2>
-  <p>Para generar desde otra compu con Windows: baja el instalador y ábrelo con doble clic. Es un solo
-     archivo: se abre una ventana con el botón <b>Instalar</b>.</p>
-  <a class="boton secundario" href="/descargar/Instalar-Audiolibros.cmd" download>Descargar el instalador para PC</a>
+  <h2>Instalar en una compu con Windows</h2>
+  <ol>
+    <li>Abre <b>PowerShell</b>: botón Inicio, escribe <i>PowerShell</i> y pulsa Enter.</li>
+    <li>Pega esta línea y pulsa Enter:
+      <pre id="linea">{instalar}</pre>
+      <button id="copiar" type="button">Copiar la línea</button></li>
+    <li>Se abre la ventana del instalador: toca <b>Instalar</b>.</li>
+  </ol>
+  <p class="chico">Se instala así porque Windows bloquea los instaladores sin firma digital paga
+     (control inteligente de aplicaciones). Esta línea solo baja la app desde esta compu.</p>
   <p class="chico">Esta página la sirve tu compu y solo se ve desde el Wi-Fi de tu casa.
      Versión <span id="version">{version}</span>.</p>
 </main>
+<script>
+{
+  const b = document.getElementById('copiar');
+  b.addEventListener('click', async () => {
+    const t = document.getElementById('linea').textContent;
+    try { await navigator.clipboard.writeText(t); b.textContent = 'Copiada ✓'; }
+    catch (e) {
+      const r = document.createRange(); r.selectNodeContents(document.getElementById('linea'));
+      const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+      b.textContent = 'Seleccionada: Ctrl+C para copiar';
+    }
+  });
+}
+</script>
 </body>
 </html>

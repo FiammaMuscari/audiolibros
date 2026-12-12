@@ -1,4 +1,4 @@
-# Arma las dos apps para descargar, en dist\:
+﻿# Arma las dos apps para descargar, en dist\:
 #   Audiolibros-PC.zip  -> la app de Windows (descomprimir y doble clic en instalar.bat)
 #   Audiolibros.apk     -> la app del Noax / Android
 # Con -Publicar, además las sube como versión nueva a la página de descargas (GitHub, repo privado).

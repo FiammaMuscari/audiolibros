@@ -1,0 +1,5 @@
+.venv/
+models/
+biblioteca/
+__pycache__/
+prueba*.ogg

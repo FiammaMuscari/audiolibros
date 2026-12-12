@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1d1a17">
+  <title>Audiolibros</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icono.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+  <header>
+    <a href="#/" class="marca">Audiolibros</a>
+    <span id="conexion" class="conexion" hidden>Sin conexión con la compu</span>
+  </header>
+  <main id="vista"></main>
+  <div id="aviso" class="aviso" role="status" hidden></div>
+
+  <footer id="reproductor" hidden>
+    <div class="rep-titulos">
+      <div id="rep-capitulo" class="rep-capitulo"></div>
+      <div id="rep-libro" class="rep-libro"></div>
+    </div>
+    <input id="rep-barra" type="range" min="0" max="1000" value="0" aria-label="Posición">
+    <div class="rep-tiempos"><span id="rep-actual">0:00</span><span id="rep-total">0:00</span></div>
+    <div class="rep-botones">
+      <button id="rep-velocidad" class="chico" aria-label="Velocidad">1×</button>
+      <button id="rep-atras" aria-label="Retroceder 15 segundos">−15</button>
+      <button id="rep-play" class="grande" aria-label="Reproducir">▶</button>
+      <button id="rep-adelante" aria-label="Adelantar 30 segundos">+30</button>
+      <button id="rep-siguiente" class="chico" aria-label="Capítulo siguiente">⏭</button>
+    </div>
+  </footer>
+  <audio id="audio" preload="auto"></audio>
+  <script src="app.js"></script>
+</body>
+</html>

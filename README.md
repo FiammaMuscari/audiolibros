@@ -63,14 +63,53 @@ flowchart LR
 - Con placa NVIDIA va unas **17 veces más rápido** que escucharlo; sin placa usa el procesador.
 - Muestra qué está generando, qué espera y qué eReader está conectado.
 
-**Instalar**
-
-- **Desde *Releases*:** baja `Instalar-Audiolibros.cmd`, clic derecho → *Propiedades* →
-  *Desbloquear*, y doble clic. (Windows bloquea los instaladores sin firma digital paga.)
-- **Desde otra compu que ya la tenga:** abre `http://192.168.x.x:8765` y pega en PowerShell la línea que
-  aparece: `irm http://192.168.x.x:8765/instalar | iex`.
-
 <br clear="right" />
+
+### 🪟 Instalar en Windows con PowerShell (recomendado)
+
+Windows bloquea los instaladores que no tienen una firma digital paga. Por PowerShell no los
+bloquea, así que es la forma más fácil.
+
+**1. Abre PowerShell**
+
+Toca la tecla <kbd>Windows</kbd>, escribe `PowerShell` y presiona <kbd>Enter</kbd>. Se abre una
+ventana azul (o negra). No hace falta abrirla como administrador.
+
+**2. Copia la línea que corresponda y pégala**
+
+Pega con clic derecho dentro de la ventana (o <kbd>Ctrl</kbd> + <kbd>V</kbd>) y presiona
+<kbd>Enter</kbd>.
+
+- **Si es la primera compu de la casa** (baja la última versión de *Releases*):
+
+  ```powershell
+  $f = "$env:TEMP\Instalar-Audiolibros.cmd"; iwr https://github.com/FiammaMuscari/audiolibros/releases/latest/download/Instalar-Audiolibros.cmd -OutFile $f; & $f
+  ```
+
+- **Si otra compu de la casa ya tiene la app** (cámbiale las `x` por los números que muestra
+  esa compu):
+
+  ```powershell
+  irm http://192.168.x.x:8765/instalar | iex
+  ```
+
+**3. Toca Instalar**
+
+Se abre la ventana del instalador. Te muestra dónde se instala, el espacio que necesita
+(unos 2,5 GB, o 5 GB con placa NVIDIA) y si encontró tu placa de video. Deja marcadas las
+opciones (acceso directo, abrir con Windows y traductor) o desmarca las que no quieras, toca
+**Instalar** y espera: baja Python si no lo tienes, la voz y el traductor, así que tarda unos minutos.
+
+Al final Windows te pregunta si das permiso: toca **Sí**. Es para que el Noax pueda conectarse a la
+compu por el Wi-Fi de casa.
+
+**4. ¡Listo!** 🎉
+
+Ya puedes cerrar la ventana de PowerShell. La app queda abierta y, si dejaste marcado
+*Abrir con Windows*, arranca sola cada vez que prendes la compu.
+
+> **¿Prefieres sin PowerShell?** Baja `Instalar-Audiolibros.cmd` de *Releases*, clic derecho →
+> *Propiedades* → marca *Desbloquear* → *Aceptar*, y ábrelo con doble clic.
 
 ## 📖 Audiolibros para el Noax (Android)
 

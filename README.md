@@ -46,6 +46,16 @@ Todo corre en tu compu: nada se sube a internet y no cuesta nada.
 | 🌐 **Internet** | Solo para instalar. Después funciona sin internet |
 | 📚 **Libros** | EPUB o PDF sin DRM |
 
+**¿Hay que bajar algo antes?** Casi nada: el instalador baja Python (si no lo tienes), las
+librerías, la voz y el traductor. En el Noax no hace falta nada más que la app. Solo revisa esto:
+
+- 🎮 **Si tienes placa NVIDIA:** actualiza el driver desde [nvidia.com](https://www.nvidia.com/Download/index.aspx)
+  o la app de NVIDIA. Hace falta CUDA 12.4 o más nuevo (un driver de 2024 en adelante). Con un
+  driver viejo funciona igual, pero usa el procesador y es mucho más lento.
+- 🪟 **Si tienes un Windows 10 viejo sin actualizar:** puede faltarle `winget`, que el instalador
+  usa para bajar Python. Instala **Instalador de aplicaciones** desde Microsoft Store, o
+  [Python 3.12](https://www.python.org/downloads/) a mano.
+
 ## Cómo funciona
 
 ```mermaid

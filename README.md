@@ -11,6 +11,14 @@ Dos apps que se encuentran solas por el Wi-Fi de casa:
 
 Todo es gratis y corre en tu compu: nada se sube a internet.
 
+<p>
+  <img src="capturas/aura-libro.jpg" width="190" alt="Elegir voz y bajar el libro en el Aura">
+  <img src="capturas/aura-capitulos.jpg" width="190" alt="Capítulos generándose en la compu">
+  <img src="capturas/pc-ventana.jpg" width="190" alt="Ventana de Audiolibros en la PC">
+  <img src="capturas/aura-musica.jpg" width="190" alt="Capítulos en la app de música">
+  <img src="capturas/aura-reproductor.jpg" width="190" alt="Escuchando un capítulo">
+</p>
+
 ## Instalar
 
 Descargas: la última versión en *Releases* de este repo (privado).

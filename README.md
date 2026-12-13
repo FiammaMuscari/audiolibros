@@ -12,8 +12,11 @@
 <p align="center">
   <a href="#-audiolibros-para-pc-windows"><b>💻 App de PC</b></a> ·
   <a href="#-audiolibros-para-el-noax-android"><b>📖 App del Noax</b></a> ·
+  <a href="#qué-necesitas">Qué necesitas</a> ·
   <a href="#cómo-funciona">Cómo funciona</a> ·
+  <a href="#-instalar-en-windows-con-powershell-recomendado">Instalar en Windows</a> ·
   <a href="#-conectar-por-wi-fi">Conectar por Wi-Fi</a> ·
+  <a href="#-problemas-frecuentes">Problemas</a> ·
   <a href="#para-desarrollar">Para desarrollar</a> ·
   <a href="#límites">Límites</a>
 </p>
@@ -32,6 +35,16 @@ y el eReader se baja los MP3 solo. Si el libro está en inglés, se puede traduc
 Todo corre en tu compu: nada se sube a internet y no cuesta nada.
 
 > **Con qué lo probé:** una PC con Windows 11 y un eReader Noax (Android). 📖
+
+## Qué necesitas
+
+| | |
+|---|---|
+| 💻 **Una PC** | Windows 10 u 11, con 2,5 GB libres (5 GB si tiene placa NVIDIA) |
+| 📖 **Un eReader o celular** | El Noax o cualquier Android 5 o más nuevo |
+| 📶 **Wi-Fi** | Los dos en el mismo Wi-Fi de casa |
+| 🌐 **Internet** | Solo para instalar. Después funciona sin internet |
+| 📚 **Libros** | EPUB o PDF sin DRM |
 
 ## Cómo funciona
 
@@ -123,13 +136,20 @@ Ya puedes cerrar la ventana de PowerShell. La app queda abierta y, si dejaste ma
 - Guarda los MP3 en `Música/Audiolibros/<libro>/`, listos para la app de música.
 - Funciona en el Noax y en cualquier Android 5 o más nuevo.
 
-**Instalar**
-
-- **Desde *Releases*:** baja `Audiolibros.apk` en el dispositivo y ábrelo.
-- **Desde la PC:** con la app de PC abierta, entra desde el navegador del Noax a
-  `http://192.168.x.x:8765` (la ventana de la PC muestra la dirección).
-
 <br clear="right" />
+
+### Instalar en el Noax
+
+1. En el navegador del Noax, entra a `http://192.168.x.x:8765` (la ventana de la PC muestra la
+   dirección) y toca **Descargar la app**. También puedes bajar `Audiolibros.apk` de *Releases*.
+2. Abre **Audiolibros.apk** desde las descargas.
+3. Si pide permiso para **instalar apps desconocidas**, actívalo para el navegador y vuelve.
+4. Abre **Audiolibros** y dale permiso para usar los archivos.
+
+### Dónde poner los libros
+
+La app busca los EPUB y PDF en estas carpetas del Noax (y en sus subcarpetas):
+`Books`, `Download`, `Documents`, `WifiTransfer` e `import`.
 
 ---
 
@@ -137,8 +157,50 @@ Ya puedes cerrar la ventana de PowerShell. La app queda abierta y, si dejaste ma
 
 1. La compu y el Noax (o el celular) en el **mismo Wi-Fi**.
 2. Abre la dirección que muestra la app en la compu, `http://192.168.x.x:8765` (las `x` son los números de tu compu).
-3. ¿No carga? Ejecuta `permitir-red.ps1` en la compu: marca tu Wi-Fi como *privada* y abre los
-   puertos 8765 y 8766 solo en redes privadas.
+3. Desde el navegador de un celular también puedes escuchar sin instalar nada, en
+   `http://192.168.x.x:8765/web/`.
+
+La dirección solo funciona dentro de tu Wi-Fi: nadie de afuera puede entrar.
+
+## 🔄 Actualizar y desinstalar
+
+- **Actualizar:** vuelve a pegar la línea de PowerShell de la instalación. El instalador cierra la
+  app, la reemplaza y mantiene tus libros.
+- **Desinstalar:** *Configuración* → *Aplicaciones* → **Audiolibros** → *Desinstalar*. Se borran la
+  app, la voz, el traductor y los audios de la compu. Lo que ya bajaste al Noax se queda.
+
+## 🛟 Problemas frecuentes
+
+<details>
+<summary><b>El Noax no encuentra la compu</b></summary>
+
+- Revisa que la compu esté prendida, con la app abierta, y en el mismo Wi-Fi que el Noax.
+- Si tocaste *No* cuando Windows pidió permiso al instalar: abre la carpeta
+  `%LOCALAPPDATA%\Programs\Audiolibros`, clic derecho en `permitir-red.ps1` →
+  *Ejecutar con PowerShell* y toca **Sí**. Marca tu Wi-Fi como *privada* y abre los puertos 8765 y
+  8766 solo en redes privadas.
+- En un Wi-Fi público (un bar, el trabajo) Windows bloquea la conexión a propósito.
+</details>
+
+<details>
+<summary><b>Un libro no aparece en el Noax</b></summary>
+
+Muévelo a una de las carpetas de [Dónde poner los libros](#dónde-poner-los-libros) y vuelve a
+abrir la app.
+</details>
+
+<details>
+<summary><b>Genera muy lento</b></summary>
+
+Sin placa NVIDIA usa el procesador: funciona, pero tarda más. Puedes pedir de a un capítulo y
+escucharlo mientras se generan los siguientes.
+</details>
+
+<details>
+<summary><b>Un libro se escucha vacío o raro</b></summary>
+
+Mira los [Límites](#límites): puede ser un PDF escaneado o un EPUB con DRM.
+</details>
 
 ## Para desarrollar
 

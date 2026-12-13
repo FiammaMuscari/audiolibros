@@ -67,8 +67,8 @@ flowchart LR
 
 - **Desde *Releases*:** baja `Instalar-Audiolibros.cmd`, clic derecho → *Propiedades* →
   *Desbloquear*, y doble clic. (Windows bloquea los instaladores sin firma digital paga.)
-- **Desde otra compu que ya la tenga:** abre `http://IP:8765` y pega en PowerShell la línea que
-  aparece: `irm http://IP:8765/instalar | iex`.
+- **Desde otra compu que ya la tenga:** abre `http://192.168.x.x:8765` y pega en PowerShell la línea que
+  aparece: `irm http://192.168.x.x:8765/instalar | iex`.
 
 <br clear="right" />
 
@@ -88,7 +88,7 @@ flowchart LR
 
 - **Desde *Releases*:** baja `Audiolibros.apk` en el dispositivo y ábrelo.
 - **Desde la PC:** con la app de PC abierta, entra desde el navegador del Noax a
-  `http://IP-DE-LA-COMPU:8765` (la ventana de la PC muestra la dirección).
+  `http://192.168.x.x:8765` (la ventana de la PC muestra la dirección).
 
 <br clear="right" />
 
@@ -97,7 +97,7 @@ flowchart LR
 ## 📶 Conectar por Wi-Fi
 
 1. La compu y el Noax (o el celular) en el **mismo Wi-Fi**.
-2. Abre la dirección que muestra la app en la compu, por ejemplo `http://192.168.1.25:8765`.
+2. Abre la dirección que muestra la app en la compu, `http://192.168.x.x:8765` (las `x` son los números de tu compu).
 3. ¿No carga? Ejecuta `permitir-red.ps1` en la compu: marca tu Wi-Fi como *privada* y abre los
    puertos 8765 y 8766 solo en redes privadas.
 

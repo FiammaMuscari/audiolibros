@@ -32,6 +32,12 @@ baja desde el navegador del Noax en `http://IP-DE-LA-COMPU:8765` (la ventana de 
 4. La compu genera el audio y el Noax lo baja solo mientras la app está abierta. Se escucha con la
    app de música.
 
+## Entrar desde el celular
+
+1. Compu y celular en el mismo Wi-Fi.
+2. En el celular, abre la dirección que muestra la app en la compu (ej. `http://192.168.1.25:8765`).
+3. Si no carga, ejecuta `permitir-red.ps1` en la compu.
+
 ## Para desarrollar
 
 - `Audiolibros.pyw`: ventana de Windows + servidor (`servidor.py`, puerto 8765; aviso UDP 8766).

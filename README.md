@@ -11,6 +11,8 @@ Dos apps que se encuentran solas por el Wi-Fi de casa:
 
 Todo es gratis y corre en tu compu: nada se sube a internet.
 
+**Con qué lo probé:** una PC con Windows 11 y un eReader Noax (Android) 📖
+
 <p>
   <img src="capturas/aura-libro.jpg" width="190" alt="Elegir voz y bajar el libro en el Aura">
   <img src="capturas/aura-capitulos.jpg" width="190" alt="Capítulos generándose en la compu">

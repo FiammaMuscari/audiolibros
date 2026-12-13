@@ -1,62 +1,120 @@
-# Audiolibros
-
-Dos apps que se encuentran solas por el Wi-Fi de casa:
-
-- **Audiolibros para PC (Windows):** genera el audio con la voz de Kokoro y, si quieres, traduce
-  del inglés al español (NLLB-200, sin internet). Con placa NVIDIA va unas 17 veces más rápido que
-  escucharlo; sin placa usa el procesador.
-- **Audiolibros para el Noax (o cualquier Android 5+):** lista los libros EPUB/PDF del dispositivo,
-  deja elegir cuánto generar según el espacio libre y baja los MP3 a `Música/Audiolibros/<libro>/`.
-  Detecta si el libro está en inglés o en español y usa la voz de Kokoro de ese idioma.
-
-Todo es gratis y corre en tu compu: nada se sube a internet.
-
-**Con qué lo probé:** una PC con Windows 11 y un eReader Noax (Android) 📖
-
-<p>
-  <img src="capturas/aura-libro.jpg" width="190" alt="Elegir voz y bajar el libro en el Aura">
-  <img src="capturas/aura-capitulos.jpg" width="190" alt="Capítulos generándose en la compu">
-  <img src="capturas/pc-ventana.jpg" width="190" alt="Ventana de Audiolibros en la PC">
-  <img src="capturas/aura-musica.jpg" width="190" alt="Capítulos en la app de música">
-  <img src="capturas/aura-reproductor.jpg" width="190" alt="Escuchando un capítulo">
+<p align="center">
+  <img src="android/res/drawable/icono.png" alt="Ícono de Audiolibros" width="110" />
 </p>
 
-## Instalar
+<h1 align="center">Audiolibros</h1>
 
-Descargas: la última versión en *Releases* de este repo (privado).
+<p align="center">
+  <b>Convierte tus eBooks en audiolibros con una voz natural, gratis y sin internet.</b><br/>
+  Dos apps que se encuentran solas por el Wi-Fi de casa: la PC genera el audio y el eReader lo baja.
+</p>
 
-**PC:** en una compu que ya tenga la app, su página (`http://IP:8765`) muestra una línea para pegar
-en PowerShell en la otra compu: `irm http://IP:8765/instalar | iex`. Abre la ventana del instalador
-con el botón Instalar. Desde *Releases*: bajar `Instalar-Audiolibros.cmd`, clic derecho > Propiedades >
-Desbloquear, y doble clic. (Windows bloquea los instaladores bajados que no tienen firma digital paga.)
+<p align="center">
+  <a href="#-audiolibros-para-pc-windows"><b>💻 App de PC</b></a> ·
+  <a href="#-audiolibros-para-el-noax-android"><b>📖 App del Noax</b></a> ·
+  <a href="#cómo-funciona">Cómo funciona</a> ·
+  <a href="#-conectar-por-wi-fi">Conectar por Wi-Fi</a> ·
+  <a href="#para-desarrollar">Para desarrollar</a> ·
+  <a href="#límites">Límites</a>
+</p>
 
-**Noax:** bajar `Audiolibros.apk` en el dispositivo y abrirlo. Con la app de PC abierta, también se
-baja desde el navegador del Noax en `http://IP-DE-LA-COMPU:8765` (la ventana de la app muestra la IP).
+---
 
-## Cómo se usa
+<p align="center">
+  <img src="capturas/aura-libro.jpg" alt="Elegir voz y bajar el libro en el Noax" width="23%" />
+  <img src="capturas/pc-ventana.jpg" alt="La app de PC generando el audio" width="23%" />
+  <img src="capturas/aura-capitulos.jpg" alt="Capítulos generándose en la compu" width="23%" />
+  <img src="capturas/aura-reproductor.jpg" alt="Escuchando un capítulo" width="23%" />
+</p>
 
-1. En la PC, la app queda abierta (o escondida: arranca con Windows; abrirla muestra la ventana).
-2. En el Noax, abre Audiolibros y toca un libro. La primera vez se envía a la compu.
-3. Toca el ícono de descarga al lado de un capítulo, o "Bajar el libro entero" para un solo archivo
-   con todo. Antes revisa si alcanza el espacio. Un libro en inglés puede, si quieres, traducirse.
-4. La compu genera el audio y el Noax lo baja solo mientras la app está abierta. Se escucha con la
-   app de música.
+Eliges un libro en el eReader, la compu lo lee en voz alta con [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M)
+y el eReader se baja los MP3 solo. Si el libro está en inglés, se puede traducir al español antes.
+Todo corre en tu compu: nada se sube a internet y no cuesta nada.
 
-## Entrar desde el celular
+> **Con qué lo probé:** una PC con Windows 11 y un eReader Noax (Android). 📖
 
-1. Compu y celular en el mismo Wi-Fi.
-2. En el celular, abre la dirección que muestra la app en la compu (ej. `http://192.168.1.25:8765`).
-3. Si no carga, ejecuta `permitir-red.ps1` en la compu.
+## Cómo funciona
+
+```mermaid
+flowchart LR
+  A["📖 Noax<br/>eliges libro y capítulos"] -- "Wi-Fi: busca la compu<br/>(UDP 8766)" --> B["💻 PC<br/>servidor 8765"]
+  B --> C["🌐 NLLB-200<br/>traduce (opcional)"]
+  C --> D["🗣️ Kokoro<br/>genera los MP3"]
+  D -- "Wi-Fi" --> E["🎧 Noax<br/>Música/Audiolibros"]
+```
+
+1. **En la PC** la app queda abierta (o escondida: arranca con Windows).
+2. **En el Noax** abres Audiolibros y tocas un libro. La primera vez se envía a la compu.
+3. Tocas ⬇️ al lado de un capítulo, o **Bajar el libro entero** para un solo archivo. Antes te
+   avisa si alcanza el espacio.
+4. La compu genera el audio y el Noax lo baja solo mientras la app está abierta.
+5. Lo escuchas con la app de música del eReader. 🎶
+
+---
+
+## 💻 Audiolibros para PC (Windows)
+
+<img src="capturas/pc-ventana.jpg" alt="Ventana de Audiolibros en la PC" width="220" align="right" />
+
+**Qué hace**
+
+- Lee EPUB y PDF por capítulos y los convierte en MP3 con la voz de Kokoro.
+- Traduce del inglés al español con NLLB-200, sin internet.
+- Con placa NVIDIA va unas **17 veces más rápido** que escucharlo; sin placa usa el procesador.
+- Muestra qué está generando, qué espera y qué eReader está conectado.
+
+**Instalar**
+
+- **Desde *Releases*:** baja `Instalar-Audiolibros.cmd`, clic derecho → *Propiedades* →
+  *Desbloquear*, y doble clic. (Windows bloquea los instaladores sin firma digital paga.)
+- **Desde otra compu que ya la tenga:** abre `http://IP:8765` y pega en PowerShell la línea que
+  aparece: `irm http://IP:8765/instalar | iex`.
+
+<br clear="right" />
+
+## 📖 Audiolibros para el Noax (Android)
+
+<img src="capturas/aura-musica.jpg" alt="Capítulos en la app de música del Noax" width="220" align="right" />
+
+**Qué hace**
+
+- Lista los libros EPUB/PDF que tienes en el dispositivo.
+- Te deja elegir cuánto generar según el espacio libre.
+- Detecta si el libro está en inglés o en español y usa la voz de ese idioma.
+- Guarda los MP3 en `Música/Audiolibros/<libro>/`, listos para la app de música.
+- Funciona en el Noax y en cualquier Android 5 o más nuevo.
+
+**Instalar**
+
+- **Desde *Releases*:** baja `Audiolibros.apk` en el dispositivo y ábrelo.
+- **Desde la PC:** con la app de PC abierta, entra desde el navegador del Noax a
+  `http://IP-DE-LA-COMPU:8765` (la ventana de la PC muestra la dirección).
+
+<br clear="right" />
+
+---
+
+## 📶 Conectar por Wi-Fi
+
+1. La compu y el Noax (o el celular) en el **mismo Wi-Fi**.
+2. Abre la dirección que muestra la app en la compu, por ejemplo `http://192.168.1.25:8765`.
+3. ¿No carga? Ejecuta `permitir-red.ps1` en la compu: marca tu Wi-Fi como *privada* y abre los
+   puertos 8765 y 8766 solo en redes privadas.
 
 ## Para desarrollar
 
-- `Audiolibros.pyw`: ventana de Windows + servidor (`servidor.py`, puerto 8765; aviso UDP 8766).
-- `libros.py` lee EPUB/PDF por capítulos; `conversor.py` genera MP3 con Kokoro; `traductor.py`
-  traduce; `pronunciar.py` pasa símbolos a palabras.
-- `android/`: app en Java sin Gradle. `android\compilar.ps1` la compila (Java 17 + SDK de Android 28).
-- `empaquetar.ps1 [-Publicar]` arma `dist/` y publica una versión nueva.
+| Parte | Qué hace | Dónde |
+|---|---|---|
+| Ventana y servidor | Ventana de Windows + servidor (puerto 8765; aviso UDP 8766) | [`Audiolibros.pyw`](Audiolibros.pyw), [`servidor.py`](servidor.py) |
+| Lectura | Lee EPUB/PDF por capítulos | [`libros.py`](libros.py) |
+| Voz | Genera los MP3 con Kokoro | [`conversor.py`](conversor.py) |
+| Traducción | Inglés → español con NLLB-200 | [`traductor.py`](traductor.py) |
+| Pronunciación | Pasa símbolos a palabras (E = mc² → palabras) | [`pronunciar.py`](pronunciar.py) |
+| App Android | Java sin Gradle; `android\compilar.ps1` la compila (Java 17 + SDK de Android 28) | [`android/`](android) |
+| Versiones | `empaquetar.ps1 [-Publicar]` arma `dist/` y publica una versión nueva | [`empaquetar.ps1`](empaquetar.ps1) |
 
 ## Límites
 
-- PDF escaneados no tienen texto (hace falta OCR antes). EPUB con DRM no se pueden leer.
+- Los PDF escaneados no tienen texto (hace falta OCR antes).
+- Los EPUB con DRM no se pueden leer.
 - Las fórmulas largas se leen mal; las simples (E = mc²) se leen en palabras.

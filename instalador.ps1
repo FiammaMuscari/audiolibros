@@ -311,5 +311,8 @@ $bInstalar.Add_Click({
     $reloj.Start()
 })
 
+# Abierto desde un proceso oculto (la línea de PowerShell), Windows crea la ventana escondida:
+# se vuelve a mostrar y se trae al frente.
+$f.Add_Shown({ $f.Hide(); $f.Show(); $f.TopMost = $true; $f.Activate(); $f.TopMost = $false })
 if ($Automatico) { $f.Add_Shown({ $bInstalar.PerformClick() }) }
 [void]$f.ShowDialog()
